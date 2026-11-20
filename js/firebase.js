@@ -350,47 +350,57 @@ async function guardarTasasNube(tasas = datos.tasas) {
   }
 }
 
-// ---------- Almacenamiento Seguro de Imágenes (ImageKit vía Vercel / Respaldo Firebase) ----------
-// URL de tu backend en Vercel (se conectará a https://louzesc27backend.vercel.app)
+// ---------- CONEXIÓN CON BACKEND (Vercel) ----------
+// El frontend llama al backend (que está en su propio repositorio en Vercel) donde residen las APIs seguras
 const BACKEND_URL = "https://louzesc27backend.vercel.app";
-const IMAGEKIT_ENDPOINT = "https://ik.imagekit.io/louze27";
 
-// Sube la imagen usando el backend de Vercel a ImageKit (o respaldo directo en Firebase Storage)
+// Sube la imagen llamando a la API del backend en Vercel -> ImageKit
 async function subirFotoProductoStorage(archivoODataUrl, nombreArchivo) {
-  // 1. Intentar subir mediante el backend de Vercel a ImageKit
-  if (BACKEND_URL) {
-    try {
-      const resp = await fetch(`${BACKEND_URL}/api/upload`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          file: archivoODataUrl,
-          fileName: nombreArchivo,
-          folder: "/productos"
-        })
-      });
-      if (resp.ok) {
-        const data = await resp.json();
-        if (data.url) return data.url;
-      }
-    } catch (e) {
-      console.warn("Aviso: Backend de Vercel aún no disponible, usando respaldo en Firebase Storage:", e);
+  try {
+    const resp = await fetch(`${BACKEND_URL}/api/upload`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        file: archivoODataUrl,
+        fileName: nombreArchivo,
+        folder: "/productos"
+      })
+    });
+
+    if (!resp.ok) {
+      const errTexto = await resp.text();
+      throw new Error(`Error en backend (${resp.status}): ${errTexto}`);
     }
+
+    const data = await resp.json();
+    return data.url; // Retorna la URL optimizada generada por el backend en ImageKit
+  } catch (error) {
+    console.warn("Aviso: No se pudo conectar al backend de Vercel, usando respaldo en Firebase Storage:", error);
+    // Respaldo de seguridad en caso de que el backend esté en mantenimiento
+    const { S, app } = await nube();
+    const storage = S.getStorage(app);
+    const storageRef = S.ref(storage, "productos/" + nombreArchivo);
+
+    if (typeof archivoODataUrl === "string" && archivoODataUrl.startsWith("data:")) {
+      await conTiempo(S.uploadString(storageRef, archivoODataUrl, "data_url"), 30000);
+    } else {
+      await conTiempo(S.uploadBytes(storageRef, archivoODataUrl), 30000);
+    }
+
+    const urlDirecta = await conTiempo(S.getDownloadURL(storageRef), 15000);
+    return urlDirecta;
   }
+}
 
-  // 2. Respaldo directo en Firebase Storage (100% seguro)
-  const { S, app } = await nube();
-  const storage = S.getStorage(app);
-  const storageRef = S.ref(storage, "productos/" + nombreArchivo);
-
-  if (typeof archivoODataUrl === "string" && archivoODataUrl.startsWith("data:")) {
-    await conTiempo(S.uploadString(storageRef, archivoODataUrl, "data_url"), 30000);
-  } else {
-    await conTiempo(S.uploadBytes(storageRef, archivoODataUrl), 30000);
-  }
-
-  const urlDirecta = await conTiempo(S.getDownloadURL(storageRef), 15000);
-  return urlDirecta;
+// Función preparada para consultar al Agente de IA en el backend de Vercel
+async function consultarAgenteIA(mensaje, contexto = {}) {
+  const resp = await fetch(`${BACKEND_URL}/api/agente`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ mensaje, contexto })
+  });
+  if (!resp.ok) throw new Error("Error al consultar el agente de IA");
+  return await resp.json();
 }
 
 
