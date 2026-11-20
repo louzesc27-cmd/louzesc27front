@@ -1,0 +1,1577 @@
+// ==========================================================================
+// LOUZE - APLICACIÓN PRINCIPAL (Tienda, Carrito, Personalizador y Panel Admin)
+// ==========================================================================
+
+// Logo de Louze (corona dorada, fondo transparente)
+const LOGO = "data:image/webp;base64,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";
+
+// ================== DATOS INICIALES ==================
+// Se usan solo la primera vez. Después todo se cambia desde "Acceso emprendedor".
+const DATOS_INICIALES = {
+  tienda: {
+    nombre: "Louze",
+    whatsapp: "584128950580",   // 0412-8950580 en formato internacional
+    instagram: "https://www.instagram.com/louze_sc",
+    tiktok: "https://www.tiktok.com/@louze_sc",
+    retiro: true,               // ofrecer retiro en persona
+    puntoRetiro: "Gimnasio El Edén, Barrio Obrero",
+    horarioRetiro: "Lunes a viernes, 5:30 p. m.",
+  },
+  // Tasas del día: cuántos pesos vale 1 dólar y 1 bolívar (null = sin definir)
+  // Bolívares: pesos ÷ tasa, redondeado (ej. 10.000 COP ÷ 2,9 = Bs 3.448)
+  tasas: { usd: null, bs: 2.9 },
+  // moneda: "COP" pesos, "USD" dólares, "Bs" bolívares
+  // datos: una línea por dato, con el formato "Nombre del dato: valor"
+  // referencia: qué comprobante se le pide a la clienta ("" = no pide ninguno, como en efectivo)
+  pagos: [
+    { nombre: "Pago móvil", moneda: "Bs",
+      datos: "Banco: Banco de Venezuela\nTeléfono: 0414-9762446\nCédula: 31.481.171",
+      referencia: "Número de referencia" },
+    { nombre: "Bancolombia", moneda: "COP",
+      datos: "Cuenta de ahorros: 629-895073-17\nTitular: Norelys Duitama\nCédula: 1.232.396.413",
+      referencia: "Número de comprobante" },
+    { nombre: "Binance", moneda: "USD",
+      datos: "Correo: Luisana.chacon27@gmail.com",
+      referencia: "ID de la orden" },
+    { nombre: "Efectivo", moneda: "COP", datos: "", referencia: "" },
+    { nombre: "Efectivo", moneda: "USD", datos: "", referencia: "" },
+  ],
+  // Catálogos por temporada. El PDF se sube desde el panel.
+  // archivo: ruta de un PDF publicado junto a la página (ej. "catalogos/oro.pdf"), para que lo vean todas las clientas
+  catalogos: [
+    { id: "oro", nombre: "Oro", temporada: "", archivo: "", pdfNombre: "", pdfTamano: 0, pdfFecha: "" },
+    { id: "plata", nombre: "Plata", temporada: "", archivo: "", pdfNombre: "", pdfTamano: 0, pdfFecha: "" },
+  ],
+  // Texto de la página Quiénes somos (se edita desde el panel)
+  nosotros: {
+    lema: "Nuestra Esencia: Elegancia que Empodera",
+    intro: "En LOUZE creemos que los accesorios no son un simple complemento; son una declaración de intenciones. Nacimos en San Cristóbal con una misión clara: acompañar a la mujer moderna en su día a día a través de piezas de joyería fina —collares, anillos y zarcillos— diseñadas para resistir el ritmo de su vida y realzar su presencia.",
+    destacada: "Queremos que cada pieza sea un recordatorio tangible de tu propio valor. Porque cuando una mujer elige qué ponerse por la mañana, también está eligiendo cómo quiere pisar el mundo: con seguridad, con elegancia y con un poder inquebrantable.",
+    tituloValores: "Nuestros Principios y Valores",
+    valores: [
+      { titulo: "Autoridad y Presencia",
+        texto: "Diseñamos para que cada mujer sienta que ocupa su espacio con seguridad, luciendo accesorios que transmiten distinción y carácter." },
+      { titulo: "Calidad Duradera",
+        texto: "Apostamos por piezas resistentes y de excelente acabado (como el acero inoxidable), pensadas para acompañarte hoy, mañana y siempre, sin perder su brillo." },
+      { titulo: "Versatilidad Sofisticada",
+        texto: "Sabemos que tu agenda es dinámica. Por eso, nuestros accesorios están creados para adaptarse sin esfuerzo a cualquier momento, desde una reunión importante hasta una salida casual." },
+      { titulo: "Ambición sin Límites",
+        texto: "Creemos en las mujeres que sueñan en grande, que construyen su propio camino y que buscan sentirse inspiradas y poderosas en cada faceta de su vida." },
+    ],
+    tituloPerfiles: "¿Para quién es LOUZE?",
+    introPerfiles: "Nuestra comunidad está formada por mujeres auténticas, decididas y multifacéticas. LOUZE es para ti si te identificas con alguno de estos perfiles:",
+    perfiles: [
+      { titulo: "La joven estudiante y emprendedora",
+        texto: "Esa fuerza joven que equilibra los libros, los proyectos, los sueños de negocio y las ganas de comerse el mundo, buscando siempre un estilo que refleje su madurez y ambición." },
+      { titulo: "La mamá trabajadora",
+        texto: "Esa mujer imparable que lidera con el ejemplo, gestiona su tiempo con maestría y necesita sentirse cómoda, arreglada y segura de sí misma en cada rol que desempeña." },
+    ],
+    cierre: "En definitiva, LOUZE es para la mujer que quiere sentirse bien en su propia piel, que valora la calidad y que busca en los detalles pequeños el impulso perfecto para sentirse poderosa y lista para conquistar cualquier meta.",
+  },
+  notaCatalogos: "Estos pedidos tardan 2 semanas en llegar. Para pedirlo pagas la mitad y la otra mitad la pagas al llegar el pedido.",
+  // Precios en pesos colombianos. precio: null = el delivery se acuerda por WhatsApp
+  zonas: [
+    { nombre: "Abejal de Palmira", precio: 15000 },
+    { nombre: "Alcabala Mirador", precio: 7000 },
+    { nombre: "Arjona", precio: 15000 },
+    { nombre: "Av. Ferrero Tamayo", precio: 10000 },
+    { nombre: "Av. Libertador", precio: 7000 },
+    { nombre: "Barrancas", precio: 5000 },
+    { nombre: "Barrio Bolívar", precio: 10000 },
+    { nombre: "Barrio El Río", precio: 10000 },
+    { nombre: "Barrio Obrero", precio: 10000 },
+    { nombre: "Barrio Sucre", precio: 15000 },
+    { nombre: "Caneyes", precio: 12000 },
+    { nombre: "Capachito", precio: 20000 },
+    { nombre: "Capacho", precio: 30000 },
+    { nombre: "Centro", precio: 8000 },
+    { nombre: "Copa de Oro", precio: 18000 },
+    { nombre: "Cordero", precio: 25000 },
+    { nombre: "Cueva del Oso", precio: 15000 },
+    { nombre: "El Diamante", precio: 12000 },
+    { nombre: "El Llanito", precio: 20000 },
+    { nombre: "El Pueblito", precio: 20000 },
+    { nombre: "El Tope", precio: 15000 },
+    { nombre: "El Valle", precio: 15000 },
+    { nombre: "Hospital Central", precio: 12000 },
+    { nombre: "Junco Páramo", precio: 20000 },
+    { nombre: "La 14 de Táriba", precio: 10000 },
+    { nombre: "La Alianza", precio: 15000 },
+    { nombre: "La Castra", precio: 12000 },
+    { nombre: "La Concordia", precio: 10000 },
+    { nombre: "La Ermita", precio: 8000 },
+    { nombre: "La Guayana", precio: 10000 },
+    { nombre: "La Playa", precio: 12000 },
+    { nombre: "La Policlínica", precio: 12000 },
+    { nombre: "La ULA", precio: 12000 },
+    { nombre: "Lagunillas", precio: 15000 },
+    { nombre: "Las Acacias", precio: 12000 },
+    { nombre: "Las Lomas", precio: 7000 },
+    { nombre: "Las Vegas de Táriba", precio: 10000 },
+    { nombre: "Marco Tulio", precio: 15000 },
+    { nombre: "Palo Gordo", precio: 15000 },
+    { nombre: "Pan de Azúcar", precio: 15000 },
+    { nombre: "Patiecitos, Palmira", precio: 12000 },
+    { nombre: "Pirineos I", precio: 12000 },
+    { nombre: "Pirineos II", precio: 15000 },
+    { nombre: "Pueblo Nuevo", precio: 12000 },
+    { nombre: "Puente Real", precio: 8000 },
+    { nombre: "Riveras", precio: 7000 },
+    { nombre: "Rómulo", precio: 12000 },
+    { nombre: "San Rafael", precio: 20000 },
+    { nombre: "Santa Cecilia", precio: 12000 },
+    { nombre: "Santa Eduviges", precio: 12000 },
+    { nombre: "Santa Elena", precio: 10000 },
+    { nombre: "Santa Teresa", precio: 10000 },
+    { nombre: "Táriba", precio: 7000 },
+    { nombre: "Unidad Vecinal", precio: 12000 },
+    { nombre: "Urb. Mérida", precio: 12000 },
+    { nombre: "Zona Industrial Paramillo", precio: 12000 },
+    { nombre: "Zorca Providencia", precio: 10000 },
+    { nombre: "Zorca San Isidro", precio: 15000 },
+    { nombre: "Otra zona", precio: null },
+  ],
+  // imagenes: fotos del producto (la primera es la portada)
+  // personaliza: "corazon" = la clienta sube 1 foto en corazón (relicarios)
+  //              "llavero" = la clienta sube 2 fotos rectangulares, una por cada lado
+  productos: [
+    { id: 1,  nombre: "Collar corazón",           categoria: "Collares",   precio: 35000, stock: 10, imagenes: [] },
+    { id: 2,  nombre: "Collar con inicial",       categoria: "Collares",   precio: 40000, stock: 6,  imagenes: [] },
+    { id: 3,  nombre: "Pulsera de eslabones",     categoria: "Pulseras",   precio: 30000, stock: 8,  imagenes: [] },
+    { id: 4,  nombre: "Pulsera tejida",           categoria: "Pulseras",   precio: 25000, stock: 0,  imagenes: [] },
+    { id: 5,  nombre: "Anillo liso",              categoria: "Anillos",    precio: 20000, stock: 12, imagenes: [] },
+    { id: 6,  nombre: "Anillo con circón",        categoria: "Anillos",    precio: 28000, stock: 3,  imagenes: [] },
+    { id: 7,  nombre: "Aretes de argolla",        categoria: "Aretes",     precio: 22000, stock: 15, imagenes: [] },
+    { id: 8,  nombre: "Aretes estrella",          categoria: "Aretes",     precio: 18000, stock: 2,  imagenes: [] },
+    { id: 9,  nombre: "Relicario corazón",        categoria: "Relicarios", precio: 55000, stock: 5,  imagenes: [], personaliza: "corazon" },
+    { id: 10, nombre: "Relicario corazón grande", categoria: "Relicarios", precio: 65000, stock: 3,  imagenes: [], personaliza: "corazon" },
+    { id: 11, nombre: "Llavero personalizado",    categoria: "Llaveros",   precio: 30000, stock: 10, imagenes: [], personaliza: "llavero" },
+  ],
+};
+
+// ---------- Guardado (por ahora en este navegador; después se conecta a Firebase) ----------
+const CLAVE = "louze-datos-v2";   // v2: zonas reales de entrega
+
+function cargarDatos() {
+  const base = JSON.parse(JSON.stringify(DATOS_INICIALES));
+  try {
+    const guardado = JSON.parse(localStorage.getItem(CLAVE));
+    if (guardado) {
+      const d = { ...base, ...guardado, tienda: { ...base.tienda, ...guardado.tienda }, tasas: {
+        usd: guardado.tasas?.usd ?? base.tasas.usd,
+        bs: guardado.tasas?.bs ?? base.tasas.bs,
+      } };
+      delete d.tienda.pin;   // la clave vieja ya no se usa: ahora se entra con el código seguro
+      if (!d.pagos.length || typeof d.pagos[0] === "string") d.pagos = base.pagos;   // formato anterior
+      d.productos.forEach(p => {   // productos guardados con el formato anterior
+        if (!Array.isArray(p.imagenes)) p.imagenes = p.img ? [p.img] : [];
+        delete p.img;
+        if (p.foto === true) p.personaliza = "corazon";
+        delete p.foto;
+      });
+      if (!d.llaveroAgregado) {   // agrega el llavero una sola vez a una tienda ya guardada
+        const llavero = base.productos.find(x => x.personaliza === "llavero");
+        if (!d.productos.some(x => x.personaliza === "llavero"))
+          d.productos.push({ ...llavero, id: Math.max(0, ...d.productos.map(x => x.id)) + 1 });
+        d.llaveroAgregado = true;
+      }
+      d.pagos.forEach(m => {   // métodos guardados antes de tener datos de pago
+        const igual = base.pagos.find(b => b.nombre === m.nombre && b.moneda === m.moneda);
+        if (m.datos === undefined) m.datos = igual?.datos || "";
+        if (m.referencia === undefined) m.referencia = igual?.referencia || "";
+      });
+      return d;
+    }
+  } catch (e) {}
+  return base;
+}
+
+function guardarDatos() {
+  try {
+    localStorage.setItem(CLAVE, JSON.stringify(datos));
+    return true;
+  } catch (e) {
+    if (e.name === "QuotaExceededError") {
+      aviso("No hay espacio para guardar. Usa fotos más livianas.");
+      return false;
+    }
+    return true;   // vista previa sin guardado: los cambios se ven, pero se pierden al recargar
+  }
+}
+
+// Envía un formulario aunque la página esté dentro de una vista previa que bloquea formularios
+function alEnviar(form, accion) {
+  form.addEventListener("submit", e => { e.preventDefault(); accion(); });
+  form.querySelector("[type=submit]").addEventListener("click", e => {
+    e.preventDefault();
+    if (form.reportValidity()) accion();
+  });
+}
+
+let datos = cargarDatos();
+
+// ---------- Utilidades ----------
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const prod = id => datos.productos.find(p => p.id === id);
+const pesos = new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", minimumFractionDigits: 0, maximumFractionDigits: 0 });
+const dinero = n => pesos.format(n);
+let carrito = [];        // { key, id, cant, fotos }
+
+// Productos que llevan fotos de la clienta
+const PERSONALIZA = {
+  corazon: { lados: 1, forma: "corazon", etiqueta: "Con tu foto", ayuda: "Sube una foto y acomódala dentro del corazón." },
+  llavero: { lados: 2, forma: "rect", etiqueta: "Con 2 fotos", ayuda: "Sube una foto para cada lado y acomódala dentro del rectángulo." },
+};
+const tipoDe = p => PERSONALIZA[p.personaliza] || null;
+let categoria = "Todos";
+let siguienteKey = 1;
+
+const enCarrito = id => carrito.filter(l => l.id === id).reduce((s, l) => s + l.cant, 0);
+const disponible = id => prod(id).stock - enCarrito(id);
+
+// ---------- Monedas ----------
+const MONEDAS = { COP: "pesos", USD: "dólares", Bs: "bolívares" };
+const dosDecimales = n => n.toLocaleString("es-VE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const numeroVE = n => n.toLocaleString("es-VE");                 // 2.9 → "2,9"
+// Acepta "2,9", "2.9", "4000" o "4.000" (punto de miles)
+// Pesos: no tienen decimales, así que se quitan puntos y comas ("35.000", "35,000" o "35000" = 35000)
+function leerPesos(texto) {
+  const digitos = String(texto).replace(/\D/g, "");
+  return digitos ? parseInt(digitos, 10) : NaN;
+}
+const pesosCampo = n => n == null || n === "" ? "" : Number(n).toLocaleString("es-CO");   // 35000 → "35.000"
+
+function leerNumero(texto) {
+  let t = String(texto).trim();
+  if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(t)) t = t.replace(/\./g, "");
+  return parseFloat(t.replace(",", "."));
+}
+const pagoElegido = () => datos.pagos[$("#pago").value] || { nombre: "A convenir", moneda: "COP" };
+
+// Pasa un monto en pesos a la moneda del pago. Devuelve null si falta la tasa.
+function convertir(cop, moneda) {
+  if (moneda === "COP") return dinero(cop);
+  if (moneda === "Bs") {
+    if (!datos.tasas.bs) return null;
+    return "Bs " + numeroVE(Math.round(cop / datos.tasas.bs));   // pesos ÷ tasa, redondeado
+  }
+  if (!datos.tasas.usd) return null;
+  return "USD " + dosDecimales(Math.ceil(cop / datos.tasas.usd * 100) / 100);   // hacia arriba al céntimo
+}
+
+// Saca el enlace de un texto compartido desde Google Maps
+const extraerEnlace = texto => (texto.match(/https?:\/\/\S+/) || [""])[0];
+
+// Convierte 0412-895.05.80 en 584128950580
+function normalizarWsp(v) {
+  v = v.replace(/\D/g, "");
+  return v.startsWith("0") ? "58" + v.slice(1) : v;
+}
+
+function aviso(texto) {
+  const t = $("#toast");
+  t.textContent = texto;
+  t.classList.add("on");
+  clearTimeout(aviso.timer);
+  aviso.timer = setTimeout(() => t.classList.remove("on"), 2200);
+}
+
+function reducirImagen(archivo, lado = 640) {
+  return new Promise((ok, mal) => {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, lado / Math.max(img.width, img.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(img.width * k);
+      c.height = Math.round(img.height * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      ok(c.toDataURL("image/jpeg", 0.75));
+    };
+    img.onerror = mal;
+    img.src = URL.createObjectURL(archivo);
+  });
+}
+
+// ---------- Catálogo ----------
+function renderChips() {
+  const cats = ["Todos", ...new Set(datos.productos.map(p => p.categoria))];
+  if (!cats.includes(categoria)) categoria = "Todos";
+  $("#chips").innerHTML = cats.map(c =>
+    `<button class="chip ${c === categoria ? "activo" : ""}" data-cat="${esc(c)}">${esc(c)}</button>`).join("");
+}
+
+function renderCatalogo() {
+  const q = $("#buscar").value.trim().toLowerCase();
+  const lista = datos.productos.filter(p =>
+    (categoria === "Todos" || p.categoria === categoria) && p.nombre.toLowerCase().includes(q));
+
+  $("#catalogo").innerHTML = lista.map(p => {
+    let etiqueta = "", boton;
+    if (p.stock <= 0) {
+      etiqueta = `<span class="etiqueta agotado">Agotado</span>`;
+      boton = `<button class="agregar" disabled>Agotado</button>`;
+    } else {
+      if (p.stock <= 3) etiqueta = `<span class="etiqueta poco">Quedan ${p.stock}</span>`;
+      boton = disponible(p.id) <= 0
+        ? `<button class="agregar" disabled>Ya tienes todas</button>`
+        : `<button class="agregar" data-add="${p.id}">${tipoDe(p) ? "Personalizar" : "Agregar"}</button>`;
+    }
+
+    const personal = tipoDe(p) ? `<span class="etiqueta personal">${tipoDe(p).etiqueta}</span>` : "";
+    return `<article class="card ${p.stock <= 0 ? "sin-stock" : ""}">
+      <div class="foto" data-ver="${p.id}">${htmlGaleria(p)}${etiqueta}${personal}</div>
+      <div class="info">
+        <span class="nombre">${esc(p.nombre)}</span>
+        <span class="precio">${dinero(p.precio)}</span>
+        ${boton}
+      </div>
+    </article>`;
+  }).join("") || `<p class="vacio">No hay productos con ese nombre. Prueba con otra palabra.</p>`;
+}
+
+// Fotos del producto que se deslizan, con puntitos si hay más de una
+function htmlGaleria(p) {
+  const imgs = p.imagenes || [];
+  if (!imgs.length) return `<span class="cat">${esc(p.categoria)}</span>`;
+  return `<div class="galeria">${imgs.map((src, k) =>
+      `<img src="${esc(src)}" alt="${esc(p.nombre)}${imgs.length > 1 ? `, foto ${k + 1}` : ""}" loading="lazy">`).join("")}</div>` +
+    (imgs.length > 1 ? `<div class="puntos">${imgs.map((_, k) => `<span class="${k ? "" : "on"}"></span>`).join("")}</div>` : "");
+}
+
+// Marca el puntito de la foto que se está viendo
+document.addEventListener("scroll", e => {
+  const gal = e.target;
+  if (!gal.classList?.contains("galeria")) return;
+  const i = Math.round(gal.scrollLeft / gal.clientWidth);
+  gal.parentElement.querySelectorAll(".puntos span").forEach((s, k) => s.classList.toggle("on", k === i));
+}, true);
+
+// Vista grande del producto
+let verId = null;
+function abrirVer(id) {
+  const p = prod(id);
+  verId = id;
+  $("#verFotos").innerHTML = htmlGaleria(p) + (p.imagenes.length > 1
+    ? `<button type="button" class="flecha izq" data-mover="-1" aria-label="Foto anterior">‹</button>
+       <button type="button" class="flecha der" data-mover="1" aria-label="Foto siguiente">›</button>` : "");
+  $("#verNombre").textContent = p.nombre;
+  $("#verPrecio").textContent = dinero(p.precio);
+  $("#verStock").textContent = p.stock <= 0 ? "Agotado"
+    : p.stock <= 3 ? `Quedan ${p.stock}` : "Disponible";
+  const b = $("#verAgregar"), libre = disponible(id);
+  b.disabled = p.stock <= 0 || libre <= 0;
+  b.textContent = p.stock <= 0 ? "Agotado" : libre <= 0 ? "Ya tienes todas" : tipoDe(p) ? "Personalizar" : "Agregar al carrito";
+  $("#modalVer").hidden = false;
+}
+
+$("#verFotos").addEventListener("click", e => {
+  const b = e.target.closest("[data-mover]");
+  if (!b) return;
+  const gal = $("#verFotos .galeria");
+  gal.scrollBy({ left: +b.dataset.mover * gal.clientWidth, behavior: "smooth" });
+});
+$("#cerrarVer").onclick = () => $("#modalVer").hidden = true;
+$("#modalVer").addEventListener("click", e => { if (e.target.id === "modalVer") $("#modalVer").hidden = true; });
+$("#verAgregar").onclick = () => {
+  $("#modalVer").hidden = true;
+  tipoDe(prod(verId)) ? abrirEditor(verId) : agregar(verId);
+};
+
+// ---------- Carrito ----------
+function agregar(id, fotos = null) {
+  if (disponible(id) <= 0) return aviso("No quedan más unidades");
+  const linea = !fotos && carrito.find(l => l.id === id && !l.fotos);
+  if (linea) linea.cant++;
+  else carrito.push({ key: siguienteKey++, id, cant: 1, fotos });
+  actualizar();
+  aviso("Agregado al carrito");
+}
+
+function zonaElegida() {
+  const v = $("#zona").value;
+  if (v === "r") return { nombre: "Punto de encuentro", precio: 0, retiro: true };
+  return datos.zonas[v];   // undefined si aún no eligió
+}
+
+function totales() {
+  const subtotal = carrito.reduce((s, l) => s + prod(l.id).precio * l.cant, 0);
+  const zona = zonaElegida();
+  return { subtotal, zona, total: subtotal + (zona?.precio || 0) };
+}
+
+function renderOpcionesPedido() {
+  const precioZona = z => z.precio === null ? " (a convenir)" : z.precio === 0 ? " (gratis)" : ` (${dinero(z.precio)})`;
+  // Zonas en orden alfabético; las que se acuerdan por WhatsApp van al final
+  const orden = datos.zonas.map((z, i) => ({ z, i }))
+    .sort((a, b) => (a.z.precio === null) - (b.z.precio === null) || a.z.nombre.localeCompare(b.z.nombre, "es"));
+  $("#zona").innerHTML = `<option value="" disabled selected>Elige cómo recibirlo</option>` +
+    (datos.tienda.retiro ? `<option value="r">Punto de encuentro (gratis)</option>` : "") +
+    `<optgroup label="Delivery a domicilio">` +
+    orden.map(({ z, i }) => `<option value="${i}">${esc(z.nombre)}${precioZona(z)}</option>`).join("") +
+    `</optgroup>`;
+  $("#pago").innerHTML = datos.pagos.length
+    ? datos.pagos.map((m, i) => `<option value="${i}">${esc(m.nombre)} (${MONEDAS[m.moneda]})</option>`).join("")
+    : `<option value="">A convenir</option>`;
+}
+
+function renderCarrito() {
+  $("#contador").textContent = carrito.reduce((s, l) => s + l.cant, 0);
+  $("#formPedido").hidden = !carrito.length;
+  let f = 0;
+  $("#items").innerHTML = carrito.length ? carrito.map(l => {
+    const p = prod(l.id);
+    const numeros = l.fotos ? l.fotos.map(() => ++f) : [];
+    const mini = l.fotos ? `<img class="mini corazon" src="${l.fotos[0]}" alt="Tu foto">`
+      : p.imagenes[0] ? `<img class="mini" src="${esc(p.imagenes[0])}" alt="">` : `<div class="mini"></div>`;
+    const controles = l.fotos
+      ? `<button class="quitar" data-quitar="${l.key}">Quitar</button>`
+      : `<div class="cant">
+           <button data-menos="${l.key}" aria-label="Quitar uno">−</button>
+           <span>${l.cant}</span>
+           <button data-mas="${l.key}" aria-label="Agregar uno" ${disponible(p.id) <= 0 ? "disabled" : ""}>+</button>
+         </div>`;
+    return `<div class="item">${mini}
+      <div class="item-info">
+        <div class="nombre">${esc(p.nombre)}</div>
+        <small>${dinero(p.precio * l.cant)}${numeros.length ? ` (${numeros.length > 1 ? "fotos" : "foto"} ${numeros.map(n => "#" + n).join(" y ")})` : ""}</small>
+      </div>${controles}</div>`;
+  }).join("") : `<p class="vacio">Tu carrito está vacío. Agrega algo del catálogo.</p>`;
+
+  const { subtotal, zona, total } = totales();
+  $("#campoDir").hidden = !!zona?.retiro;
+  $("#infoRetiro").hidden = !zona?.retiro;
+  $("#etqFecha").textContent = zona?.retiro ? "Fecha de retiro" : "Fecha del delivery";
+  $("#campoHora").hidden = !!zona?.retiro;   // en el punto de encuentro la hora es fija
+  $("#infoRetiro").textContent = `Retiras tu pedido en ${datos.tienda.puntoRetiro}. Horario: ${datos.tienda.horarioRetiro}`;
+  $("#subtotal").textContent = dinero(subtotal);
+  $("#costoDelivery").textContent = !zona ? "Elige la zona"
+    : zona.precio === null ? "A convenir" : zona.precio === 0 ? "Gratis" : dinero(zona.precio);
+  const masDelivery = zona && zona.precio === null ? " + delivery" : "";
+  $("#total").textContent = dinero(total) + masDelivery;
+
+  const pago = pagoElegido();
+  $("#filaPagar").hidden = pago.moneda === "COP";
+  $("#etqPagar").textContent = `A pagar en ${MONEDAS[pago.moneda]}`;
+  $("#montoPagar").textContent = (convertir(total, pago.moneda) || "Tasa por confirmar") + masDelivery;
+  renderDatosPago(pago);
+  const efectivo = /efectivo/i.test(pago.nombre);
+  $("#campoVuelto").hidden = !efectivo;
+  $("#vuelto").placeholder = pago.moneda === "USD" ? "Ej: 20" : "Ej: 100.000";
+  renderVuelto();
+  $("#notaDolares").hidden = !(efectivo && pago.moneda === "USD");
+}
+
+// Vuelto: la clienta dice con cuánto paga en efectivo y se calcula lo que hay que devolverle
+function calcularVuelto() {
+  const { total, zona } = totales();
+  const pago = pagoElegido();
+  const texto = $("#vuelto").value.trim();
+  if (!texto) return { estado: "exacto" };
+  const paga = pago.moneda === "USD" ? leerNumero(texto) : leerPesos(texto);
+  if (!(paga > 0)) return { estado: "invalido" };
+  const usd = pago.moneda === "USD";
+  const fmt = n => usd ? "USD " + dosDecimales(n) : `${Math.round(n).toLocaleString("es-CO")} COP`;
+  if (!zona) return { estado: "sinZona", paga: fmt(paga) };
+  if (zona.precio === null) return { estado: "pendiente", paga: fmt(paga), motivo: "falta el precio del delivery" };
+  if (usd && !datos.tasas.usd) return { estado: "pendiente", paga: fmt(paga), motivo: "falta la tasa del dólar" };
+  const debe = usd ? Math.ceil(total / datos.tasas.usd * 100) / 100 : total;
+  const dif = Math.round((paga - debe) * 100) / 100;
+  if (dif < 0) return { estado: "falta", paga: fmt(paga), falta: fmt(-dif) };
+  return { estado: dif === 0 ? "exacto" : "vuelto", paga: fmt(paga), vuelto: fmt(dif) };
+}
+
+function renderVuelto() {
+  const v = calcularVuelto();
+  const vacio = !$("#vuelto").value.trim();
+  $("#calcVuelto").classList.toggle("destacado", ["vuelto", "falta"].includes(v.estado));
+  $("#calcVuelto").textContent = {
+    exacto: vacio ? "Déjalo vacío si vas a pagar exacto." : "Pago exacto, no necesitas vuelto.",
+    invalido: "Escribe solo el número, por ejemplo 100.000",
+    sinZona: "Elige la entrega para calcular tu vuelto.",
+    pendiente: `Pagas con ${v.paga}. El vuelto se confirma por WhatsApp porque ${v.motivo}.`,
+    falta: `Con ${v.paga} no alcanza: faltan ${v.falta}.`,
+    vuelto: `Tu vuelto: ${v.vuelto}`,
+  }[v.estado];
+}
+
+// Muestra a dónde pagar según el método elegido, con botón para copiar cada dato
+function renderDatosPago(pago) {
+  const lineas = (pago.datos || "").split("\n").map(l => l.trim()).filter(Boolean);
+  $("#datosPago").hidden = !lineas.length;
+  $("#datosPago").innerHTML = `<h4>Datos para pagar por ${esc(pago.nombre)}</h4>` + lineas.map(l => {
+    const [etiqueta, ...resto] = l.split(":");
+    const valor = resto.length ? resto.join(":").trim() : etiqueta.trim();
+    return `<div class="dato">
+      <div>${resto.length ? `<small>${esc(etiqueta.trim())}</small>` : ""}${esc(valor)}</div>
+      <button type="button" class="copiar" data-copiar="${esc(valor)}">Copiar</button>
+    </div>`;
+  }).join("") + `<p class="sub">${pago.referencia
+    ? `Al pagar, escribe el ${esc(pago.referencia.toLowerCase())} aquí abajo y envía la captura por WhatsApp.`
+    : "Envía el comprobante de pago por WhatsApp."}</p>`;
+  $("#campoRef").hidden = !pago.referencia;
+  $("#etqRef").textContent = `${pago.referencia} (opcional si aún no pagas)`;
+}
+
+async function copiar(texto) {
+  // números de cuenta, cédulas y teléfonos se copian solo con dígitos
+  if (/^[\d\s.\-]+$/.test(texto)) texto = texto.replace(/\D/g, "");
+  try {
+    await navigator.clipboard.writeText(texto);
+  } catch {
+    const t = document.createElement("textarea");
+    t.value = texto;
+    document.body.appendChild(t);
+    t.select();
+    const ok = document.execCommand("copy");
+    t.remove();
+    if (!ok) return aviso("No se pudo copiar. Mantén presionado el dato para copiarlo.");
+  }
+  aviso("Copiado: " + texto);
+}
+
+$("#datosPago").addEventListener("click", e => {
+  const b = e.target.closest("[data-copiar]");
+  if (b) copiar(b.dataset.copiar);
+});
+
+function actualizar() { renderCatalogo(); renderCarrito(); }
+
+function renderTodo() {
+  const t = datos.tienda;
+  $("#marca").textContent = t.nombre;
+  document.title = t.nombre;
+  $("#pie").textContent = `${t.nombre}, accesorios de acero inoxidable`;
+  $("#redes").innerHTML = [["Instagram", t.instagram], ["TikTok", t.tiktok]]
+    .filter(([, url]) => url)
+    .map(([red, url]) => `<a class="red" href="${esc(url)}" target="_blank" rel="noopener">${red}</a>`).join("");
+  $("#btnWsp").href = `https://wa.me/${t.whatsapp}?text=${encodeURIComponent(`¡Hola ${t.nombre}! Quiero información sobre sus accesorios.`)}`;
+  renderChips();
+  renderOpcionesPedido();
+  actualizar();
+  renderCatalogos();
+  renderNosotros();
+}
+
+// Página Quiénes somos, armada con el texto que la dueña edita en el panel
+function renderNosotros() {
+  const n = datos.nosotros;
+  const parrafos = (texto, clase) => (texto || "").split("\n").map(s => s.trim()).filter(Boolean)
+    .map(s => `<p${clase ? ` class="${clase}"` : ""}>${esc(s)}</p>`).join("");
+  const lista = (items, clase) => items.length
+    ? `<ul class="${clase}">${items.map(x => `<li><strong>${esc(x.titulo)}</strong>${esc(x.texto)}</li>`).join("")}</ul>` : "";
+  $("#nosLema").textContent = n.lema;
+  $("#nosLema").hidden = !n.lema;
+  $("#nosContenido").innerHTML =
+    parrafos(n.intro) + parrafos(n.destacada, "destacada") +
+    (n.valores.length ? `<h2>${esc(n.tituloValores)}</h2>${lista(n.valores, "valores")}` : "") +
+    (n.introPerfiles || n.perfiles.length ? `<h2>${esc(n.tituloPerfiles)}</h2>${parrafos(n.introPerfiles)}${lista(n.perfiles, "perfiles")}` : "") +
+    parrafos(n.cierre, "cierre");
+}
+
+// ---------- Catálogos de oro y plata ----------
+// Los PDF se guardan en IndexedDB (aguanta archivos grandes). Si el navegador no lo permite,
+// como en una vista previa, quedan en memoria mientras la página esté abierta.
+const pdfs = (() => {
+  const memoria = new Map();
+  const listo = new Promise(ok => {
+    try {
+      const r = indexedDB.open("louze-catalogos", 1);
+      r.onupgradeneeded = () => r.result.createObjectStore("pdfs");
+      r.onsuccess = () => ok(r.result);
+      r.onerror = () => ok(null);
+    } catch { ok(null); }
+  });
+  async function operar(modo, accion) {
+    const db = await listo;
+    if (!db) throw new Error("sin IndexedDB");
+    return new Promise((ok, mal) => {
+      const t = db.transaction("pdfs", modo);
+      const req = accion(t.objectStore("pdfs"));
+      t.oncomplete = () => ok(req.result);
+      t.onerror = t.onabort = () => mal(t.error);
+    });
+  }
+  return {
+    async leer(id) {
+      try { const b = await operar("readonly", s => s.get(id)); if (b) return b; } catch {}
+      return memoria.get(id) || null;
+    },
+    async guardar(id, blob) {   // devuelve true si quedó guardado de forma permanente
+      memoria.set(id, blob);
+      try { await operar("readwrite", s => s.put(blob, id)); return true; } catch { return false; }
+    },
+    async borrar(id) {
+      memoria.delete(id);
+      try { await operar("readwrite", s => s.delete(id)); } catch {}
+    },
+  };
+})();
+
+const urlsPdf = {};
+async function urlCatalogo(cat) {
+  const blob = await pdfs.leer(cat.id);
+  if (blob) {
+    if (!urlsPdf[cat.id] || urlsPdf[cat.id].blob !== blob) {
+      if (urlsPdf[cat.id]) URL.revokeObjectURL(urlsPdf[cat.id].url);
+      urlsPdf[cat.id] = { blob, url: URL.createObjectURL(blob) };
+    }
+    return urlsPdf[cat.id].url;
+  }
+  return cat.archivo || "";
+}
+
+const tamanoTexto = b => b >= 1048576 ? `${(b / 1048576).toLocaleString("es-VE", { maximumFractionDigits: 1 })} MB` : `${Math.max(1, Math.round(b / 1024))} KB`;
+const fechaCorta = iso => new Date(iso).toLocaleDateString("es-VE", { day: "numeric", month: "long" });
+
+async function renderCatalogos() {
+  const tarjetas = await Promise.all(datos.catalogos.map(async cat => {
+    const url = await urlCatalogo(cat);
+    const nombreArchivo = `Catálogo ${cat.nombre} Louze${cat.temporada ? " " + cat.temporada : ""}.pdf`;
+    return `<article class="cat-card">
+      <div class="metal ${esc(cat.id)}">${esc(cat.nombre)}</div>
+      <div class="cat-body">
+        <p class="sub">${cat.temporada ? `Temporada: ${esc(cat.temporada)}` : "Catálogo de la temporada"}</p>
+        ${url ? "" : `<p>El catálogo de esta temporada estará disponible pronto.</p>`}
+        <div class="acciones">
+          ${url
+            ? `<a class="btn" href="${esc(url)}" target="_blank" rel="noopener">Ver catálogo</a>
+               <a class="btn-sec" href="${esc(url)}" download="${esc(nombreArchivo)}">Descargar</a>`
+            : ""}
+        </div>
+        <button type="button" class="btn-sec" data-pedir-cat="${esc(cat.id)}">${url ? "Pedir por WhatsApp" : "Preguntar por WhatsApp"}</button>
+      </div>
+    </article>`;
+  }));
+  $("#listaCatalogos").innerHTML = tarjetas.join("");
+  $("#notaEncargo").innerHTML = `<strong>Importante:</strong> ${esc(datos.notaCatalogos || "")}`;
+  $("#notaEncargo").hidden = !datos.notaCatalogos;
+}
+
+$("#listaCatalogos").addEventListener("click", e => {
+  const b = e.target.closest("[data-pedir-cat]");
+  if (!b) return;
+  const cat = datos.catalogos.find(c => c.id === b.dataset.pedirCat);
+  const nombre = `catálogo de ${cat.nombre.toLowerCase()}${cat.temporada ? ` (temporada ${cat.temporada})` : ""}`;
+  const texto = [
+    `¡Hola ${datos.tienda.nombre}! Quiero pedir del *${nombre}*.`,
+    "",
+    "*Producto (nombre o código y página):* ",
+    "",
+    "Ya leí las condiciones del pedido por catálogo.",
+  ].join("\n");
+  window.open(`https://wa.me/${datos.tienda.whatsapp}?text=${encodeURIComponent(texto)}`, "_blank");
+});
+
+function abrirCarrito(on) {
+  if (on && carrito.length) nube().catch(() => {});   // adelanta la carga para que el pedido se registre rápido
+  $("#carrito").classList.toggle("on", on);
+  $("#capa").classList.toggle("on", on);
+  document.body.style.overflow = on ? "hidden" : "";
+}
+
+
+// ---------- Pedido por WhatsApp ----------
+// Fecha y hora en palabras: "jueves, 13 de noviembre" y "3:00 p. m."
+const fechaTexto = f => new Date(f + "T12:00").toLocaleDateString("es-VE", { weekday: "long", day: "numeric", month: "long" });
+function horaTexto(h) {
+  const [H, M] = h.split(":").map(Number);
+  return `${H % 12 || 12}:${String(M).padStart(2, "0")} ${H < 12 ? "a. m." : "p. m."}`;
+}
+
+// "jueves, 13 de noviembre a las 5:30 p. m." (retiro) o "jueves, 13 de noviembre, 3:00 p. m." (delivery)
+function textoCuando(zona) {
+  const fecha = fechaTexto($("#fecha").value);
+  if (!zona.retiro) return `${fecha}, ${horaTexto($("#hora").value)}`;
+  const hora = (datos.tienda.horarioRetiro.match(/\d{1,2}(:\d{2})?\s*[ap]\.?\s?m\.?/i) || [""])[0];
+  return fecha + (hora ? ` a las ${hora}` : "");
+}
+
+// extra.numero: número del pedido registrado; extra.fotosGuardadas: las fotos ya quedaron con el pedido
+function mensajePedido(extra = {}) {
+  const { subtotal, zona, total } = totales();
+  const cop = n => `${n.toLocaleString("es-CO")} COP`;   // en el mensaje, montos en pesos con "COP" para que no se confundan con dólares
+  const t = texto => `*${texto}*`;                        // negrita en WhatsApp
+  const pago = pagoElegido();
+  let f = 0;
+  const lineas = carrito.map(l => {
+    const p = prod(l.id);
+    let detalle = "";
+    if (l.fotos?.length === 1) detalle = ` (con foto #${++f})`;
+    else if (l.fotos) detalle = ` (${l.fotos.map((_, k) => `lado ${k + 1}: foto #${++f}`).join(", ")})`;
+    return `• ${l.cant} x ${p.nombre}${detalle}: ${cop(p.precio * l.cant)}`;
+  });
+
+  // Monto a cancelar
+  const masDelivery = zona.precio === null ? " + delivery" : "";
+  const desglose = zona.retiro ? "" : ` (productos ${cop(subtotal)} + delivery ${zona.precio === null ? "a convenir" : cop(zona.precio)})`;
+  const montos = [`${t("Monto a cancelar:")} ${t(cop(total) + masDelivery)}${desglose}`];
+  if (pago.moneda !== "COP") {
+    const convertido = convertir(total, pago.moneda);
+    const tasa = pago.moneda === "USD" ? `1 dólar = ${datos.tasas.usd?.toLocaleString("es-CO")} pesos` : numeroVE(datos.tasas.bs || 0);
+    montos.push(`${t(`En ${MONEDAS[pago.moneda]}:`)} ${convertido ? `${t(convertido + masDelivery)} (tasa ${tasa})` : "por confirmar"}`);
+  }
+  montos.push(`${t("Forma de pago:")} ${pago.nombre} (${MONEDAS[pago.moneda]})`);
+  const ref = $("#referencia").value.trim();
+  if (pago.referencia) {
+    montos.push(`${t("Estado del pago:")} ${ref ? `${t("Ya pagué")}, ${pago.referencia.toLowerCase()}: ${t(ref)}` : "Aún no he pagado"}`);
+  }
+
+  // Delivery o punto de encuentro, dicho directo
+  const referencia = $("#direccion").value.trim();
+  const entrega = zona.retiro
+    ? [`${t("Punto de encuentro:")} ${datos.tienda.puntoRetiro}`]
+    : [`${t("Delivery:")} ${zona.nombre}, ${zona.precio === null
+          ? `${t("precio a convenir")} (se cobra en pesos colombianos)`
+          : `${t(cop(zona.precio))} (tarifa fija en pesos colombianos)`}`,
+       `${t("Ubicación:")} ${$("#ubicacion").value.trim()}`,
+       ...(referencia ? [`${t("Referencia:")} ${referencia}`] : [])];
+
+  // Fecha y hora
+  const cuando = `${t(zona.retiro ? "Fecha y hora de retiro:" : "Fecha y hora del delivery:")} ${t(textoCuando(zona))}`;
+
+  const efectivo = /efectivo/i.test(pago.nombre);
+  const v = calcularVuelto();
+  const vuelto = !efectivo ? "No aplica"
+    : v.estado === "vuelto" ? `Sí. Pago con ${t(v.paga)}, mi vuelto es ${t(v.vuelto)}`
+    : v.estado === "pendiente" ? `Sí. Pago con ${t(v.paga)} (vuelto por confirmar, ${v.motivo})`
+    : "No, pago exacto";
+
+  return [
+    `¡Hola ${datos.tienda.nombre}! Quiero hacer este pedido:`,
+    ...(extra.numero ? ["", `${t("Pedido N°:")} ${t(extra.numero)}`] : []),
+    "",
+    `${t("Nombre:")} ${$("#nombre").value.trim()}`,
+    `${t("Número de teléfono:")} ${$("#telefono").value.trim()}`,
+    "",
+    t("Mi pedido es:"),
+    ...lineas,
+    "",
+    ...montos,
+    "",
+    ...entrega,
+    cuando,
+    `${t("¿Necesitas vuelto?:")} ${vuelto}`,
+    ...(efectivo && pago.moneda === "USD" ? ["", `${t("Voy a pagar en dólares:")} te envío la foto del billete para que confirmes que está en buen estado.`] : []),
+    ...(f ? ["", `${t(f > 1 ? `Fotos para personalizar (${f}):` : "Foto para personalizar:")} ${extra.fotosGuardadas
+      ? `${f > 1 ? "quedaron guardadas" : "quedó guardada"} con el pedido N° ${extra.numero}.`
+      : `te ${f > 1 ? "las" : "la"} envío en el siguiente mensaje.`}`] : []),
+  ].join("\n");
+}
+
+// Convierte una foto guardada en el carrito en un archivo, sin esperas
+function archivoDesdeDataURL(dataURL, nombre) {
+  const [cabecera, base64] = dataURL.split(",");
+  const tipo = cabecera.match(/:(.*?);/)[1];
+  const bin = atob(base64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new File([bytes], nombre, { type: tipo });
+}
+
+const puedeCompartir = archivos => !!(navigator.canShare && navigator.canShare({ files: archivos }));
+
+// Abre el menú de compartir del teléfono (para elegir WhatsApp). Tiene que llamarse justo al tocar
+// el botón, sin esperas antes: el iPhone bloquea el menú si pasa algo entre el toque y la llamada.
+function compartirArchivos(archivos) {
+  if (puedeCompartir(archivos)) {
+    navigator.share({ files: archivos }).catch(e => {
+      if (e.name !== "AbortError") descargarArchivos(archivos);
+    });
+    return;
+  }
+  descargarArchivos(archivos);
+}
+
+function descargarArchivos(archivos) {
+  archivos.forEach(archivo => {
+    const url = URL.createObjectURL(archivo);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = archivo.name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  });
+  aviso(archivos.length > 1 ? "Fotos descargadas. Adjúntalas en el chat de WhatsApp." : "Foto descargada. Adjúntala en el chat de WhatsApp.");
+}
+
+// ---------- Editor de fotos (corazón o rectángulo, uno o dos lados) ----------
+const lienzo = $("#lienzo"), ctx = lienzo.getContext("2d"), S = lienzo.width;
+let editor = { id: null, forma: "corazon", lados: [], actual: 0 };
+let arrastre = null;
+const ladoActual = () => editor.lados[editor.actual];
+
+// Zona de la foto dentro del lienzo: el rectángulo del llavero es vertical, como una placa
+const RECT = { x: S * 0.19, y: S * 0.04, w: S * 0.62, h: S * 0.92, r: S * 0.04 };
+
+function trazarForma(c) {
+  if (editor.forma === "rect") {
+    const { x, y, w, h, r } = RECT;   // rectángulo con esquinas redondeadas (sirve también en teléfonos viejos)
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.arcTo(x + w, y, x + w, y + h, r);
+    c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r);
+    c.arcTo(x, y, x + w, y, r);
+    c.closePath();
+    return;
+  }
+  const k = S * 0.92 / 110;
+  c.save();
+  c.translate(S / 2, S / 2); c.scale(k, k); c.translate(-75, -72.5);
+  c.beginPath();
+  c.moveTo(75, 40);
+  c.bezierCurveTo(75, 37, 70, 25, 50, 25);
+  c.bezierCurveTo(20, 25, 20, 62.5, 20, 62.5);
+  c.bezierCurveTo(20, 80, 40, 102, 75, 120);
+  c.bezierCurveTo(110, 102, 130, 80, 130, 62.5);
+  c.bezierCurveTo(130, 62.5, 130, 25, 100, 25);
+  c.bezierCurveTo(85, 25, 75, 37, 75, 40);
+  c.closePath();
+  c.restore();
+}
+
+function dibujar(c, guia, lado = ladoActual()) {
+  const { img, zoom, x, y } = lado;
+  c.clearRect(0, 0, S, S);
+  if (!img) {
+    trazarForma(c); c.fillStyle = "#560c18"; c.fill();
+    c.fillStyle = "#e3c996"; c.font = "600 28px Manrope, sans-serif"; c.textAlign = "center";
+    c.fillText(editor.lados.length > 1 ? `Foto del lado ${editor.actual + 1}` : "Tu foto aquí", S / 2, S / 2);
+    return;
+  }
+  const k = Math.max(S / img.width, S / img.height) * zoom;
+  const w = img.width * k, h = img.height * k;
+  const px = (S - w) / 2 + x, py = (S - h) / 2 + y;
+  if (guia) { c.globalAlpha = 0.2; c.drawImage(img, px, py, w, h); c.globalAlpha = 1; }
+  c.save(); trazarForma(c); c.clip(); c.drawImage(img, px, py, w, h); c.restore();
+  if (guia) { trazarForma(c); c.lineWidth = 3; c.strokeStyle = "rgba(227,201,150,.85)"; c.stroke(); }
+}
+
+function limitar() {
+  const l = ladoActual();
+  const k = Math.max(S / l.img.width, S / l.img.height) * l.zoom;
+  const mx = (l.img.width * k - S) / 2, my = (l.img.height * k - S) / 2;
+  l.x = Math.max(-mx, Math.min(mx, l.x));
+  l.y = Math.max(-my, Math.min(my, l.y));
+}
+
+// Botones de lado, zoom y botón principal según lo que falta
+function refrescarEditor() {
+  const l = ladoActual();
+  const faltan = editor.lados.map((x, k) => x.img ? null : k).filter(k => k !== null);
+  $("#lados").hidden = editor.lados.length < 2;
+  $("#lados").innerHTML = editor.lados.map((x, k) =>
+    `<button type="button" class="chip ${k === editor.actual ? "activo" : ""}" data-lado="${k}">Lado ${k + 1}${x.img ? " ✓" : ""}</button>`).join("");
+  $("#zoom").value = l.zoom;
+  $("#zoom").disabled = !l.img;
+  $("#inputFoto").value = "";
+  $("#elegirFoto").textContent = l.img ? "Cambiar foto" : editor.lados.length > 1 ? `Elegir foto del lado ${editor.actual + 1}` : "Elegir foto";
+  const b = $("#confirmarFoto");
+  if (!faltan.length) { b.disabled = false; b.textContent = "Agregar al carrito"; }
+  else if (l.img) { b.disabled = false; b.textContent = `Seguir con el lado ${faltan[0] + 1}`; b.dataset.ir = faltan[0]; }
+  else { b.disabled = true; b.textContent = "Agregar al carrito"; }
+  dibujar(ctx, true);
+}
+
+function abrirEditor(id) {
+  const p = prod(id), tipo = tipoDe(p);
+  editor = { id, forma: tipo.forma, actual: 0,
+             lados: Array.from({ length: tipo.lados }, () => ({ img: null, zoom: 1, x: 0, y: 0 })) };
+  $("#tituloEditor").textContent = p.nombre;
+  $("#ayudaEditor").textContent = tipo.ayuda;
+  refrescarEditor();
+  $("#modalFoto").hidden = false;
+}
+
+$("#lados").addEventListener("click", e => {
+  const b = e.target.closest("[data-lado]");
+  if (!b) return;
+  editor.actual = +b.dataset.lado;
+  refrescarEditor();
+});
+
+$("#inputFoto").addEventListener("change", e => {
+  const archivo = e.target.files[0];
+  if (!archivo) return;
+  const img = new Image();
+  img.onload = () => {
+    Object.assign(ladoActual(), { img, zoom: 1, x: 0, y: 0 });
+    refrescarEditor();
+  };
+  img.onerror = () => aviso("No se pudo abrir esa imagen. Prueba con otra foto.");
+  img.src = URL.createObjectURL(archivo);
+});
+
+$("#zoom").addEventListener("input", e => { ladoActual().zoom = +e.target.value; limitar(); dibujar(ctx, true); });
+
+lienzo.addEventListener("pointerdown", e => {
+  if (!ladoActual().img) return;
+  arrastre = { x: e.clientX, y: e.clientY };
+  lienzo.setPointerCapture(e.pointerId);
+});
+lienzo.addEventListener("pointermove", e => {
+  if (!arrastre) return;
+  const f = S / lienzo.getBoundingClientRect().width;
+  ladoActual().x += (e.clientX - arrastre.x) * f;
+  ladoActual().y += (e.clientY - arrastre.y) * f;
+  arrastre = { x: e.clientX, y: e.clientY };
+  limitar(); dibujar(ctx, true);
+});
+lienzo.addEventListener("pointerup", () => arrastre = null);
+lienzo.addEventListener("pointercancel", () => arrastre = null);
+
+// Recorta cada lado: el corazón sale cuadrado con fondo transparente, el rectángulo sale con su tamaño exacto
+function exportarLado(lado) {
+  const completo = document.createElement("canvas");
+  completo.width = completo.height = S;
+  const c = completo.getContext("2d");
+  dibujar(c, false, lado);
+  c.globalCompositeOperation = "destination-over";   // fondo blanco: WhatsApp pone negro lo transparente
+  c.fillStyle = "#ffffff";
+  c.fillRect(0, 0, S, S);
+  if (editor.forma !== "rect") return completo.toDataURL("image/jpeg", 0.92);
+  const recorte = document.createElement("canvas");
+  recorte.width = RECT.w; recorte.height = RECT.h;
+  recorte.getContext("2d").drawImage(completo, -RECT.x, -RECT.y);
+  return recorte.toDataURL("image/jpeg", 0.92);
+}
+
+$("#cancelarFoto").onclick = () => $("#modalFoto").hidden = true;
+$("#confirmarFoto").onclick = () => {
+  const faltan = editor.lados.some(l => !l.img);
+  if (faltan) {
+    editor.actual = +$("#confirmarFoto").dataset.ir;
+    return refrescarEditor();
+  }
+  agregar(editor.id, editor.lados.map(exportarLado));
+  $("#modalFoto").hidden = true;
+};
+
+// ---------- Eventos de la tienda ----------
+$("#catalogo").addEventListener("click", e => {
+  const ver = e.target.closest("[data-ver]");
+  if (ver) return abrirVer(+ver.dataset.ver);
+  const b = e.target.closest("[data-add]");
+  if (!b) return;
+  const p = prod(+b.dataset.add);
+  tipoDe(p) ? abrirEditor(p.id) : agregar(p.id);
+});
+
+$("#chips").addEventListener("click", e => {
+  const b = e.target.closest("[data-cat]");
+  if (!b) return;
+  categoria = b.dataset.cat;
+  renderChips();
+  renderCatalogo();
+});
+
+$("#buscar").addEventListener("input", renderCatalogo);
+
+$("#items").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  const l = carrito.find(x => x.key === +(b.dataset.mas || b.dataset.menos || b.dataset.quitar));
+  if (!l) return;
+  if (b.dataset.mas && disponible(l.id) > 0) l.cant++;
+  if (b.dataset.menos) l.cant--;
+  if (b.dataset.quitar) l.cant = 0;
+  carrito = carrito.filter(x => x.cant > 0);
+  actualizar();
+});
+
+$("#abrirCarrito").onclick = () => abrirCarrito(true);
+$("#cerrarCarrito").onclick = () => abrirCarrito(false);
+$("#capa").onclick = () => abrirCarrito(false);
+$("#zona").addEventListener("change", renderCarrito);
+$("#vuelto").addEventListener("input", renderVuelto);
+$("#pago").addEventListener("change", () => {
+  $("#referencia").value = "";   // cada método tiene su propio comprobante
+  $("#vuelto").value = "";
+  renderCarrito();
+});
+
+// Ubicación de entrega
+function mostrarMapa() {
+  const enlace = $("#ubicacion").value.trim();
+  $("#verMapa").hidden = !enlace;
+  $("#verMapa").href = enlace || "#";
+}
+
+$("#ubicacion").addEventListener("change", e => {
+  const texto = e.target.value.trim();
+  const enlace = extraerEnlace(texto);
+  if (texto && !enlace) aviso("Eso no parece un enlace. Cópialo desde Google Maps.");
+  e.target.value = enlace;
+  mostrarMapa();
+});
+
+$("#miUbicacion").onclick = () => {
+  const boton = $("#miUbicacion");
+  if (!navigator.geolocation) return aviso("Tu navegador no permite compartir ubicación. Pega el enlace de Google Maps.");
+  boton.textContent = "Buscando tu ubicación…";
+  navigator.geolocation.getCurrentPosition(pos => {
+    const { latitude, longitude } = pos.coords;
+    $("#ubicacion").value = `https://www.google.com/maps?q=${latitude.toFixed(6)},${longitude.toFixed(6)}`;
+    boton.textContent = "Usar mi ubicación actual";
+    mostrarMapa();
+    aviso("Ubicación agregada");
+  }, () => {
+    boton.textContent = "Usar mi ubicación actual";
+    aviso("No se pudo obtener tu ubicación. Pega el enlace de Google Maps.");
+  }, { enableHighAccuracy: true, timeout: 15000 });
+};
+$("#vaciar").onclick = () => { carrito = []; actualizar(); };
+
+let enviandoPedido = false;
+alEnviar($("#formPedido"), async () => {
+  const { zona } = totales();
+  if (/efectivo/i.test(pagoElegido().nombre) && ["falta", "invalido"].includes(calcularVuelto().estado)) {
+    $("#vuelto").focus();
+    return aviso(calcularVuelto().estado === "falta" ? "Con ese monto no alcanza para el total" : "Escribe solo el número con el que vas a pagar");
+  }
+  if (!zona.retiro && !$("#hora").value) {
+    $("#hora").focus();
+    return aviso("Elige la hora del delivery");
+  }
+  const dia = new Date($("#fecha").value + "T12:00").getDay();
+  if (zona.retiro && /lunes a viernes/i.test(datos.tienda.horarioRetiro) && (dia === 0 || dia === 6)) {
+    $("#fecha").focus();
+    return aviso("El punto de encuentro es de lunes a viernes. Elige otro día.");
+  }
+  if (!zona.retiro && !$("#ubicacion").value.trim()) {
+    $("#ubicacion").focus();
+    return aviso("Comparte tu ubicación o pega el enlace de Google Maps");
+  }
+  if (enviandoPedido) return;
+  enviandoPedido = true;
+  const boton = $("#formPedido [type=submit]");
+  boton.disabled = true;
+  boton.textContent = "Registrando tu pedido…";
+  // Todas las fotos de la clienta, numeradas igual que en el mensaje
+  const fotos = carrito.filter(l => l.fotos).flatMap(l =>
+    l.fotos.map((src, k) => ({ src, texto: prod(l.id).nombre + (l.fotos.length > 1 ? `, lado ${k + 1}` : "") })));
+  let registro = null;
+  try {
+    registro = await registrarPedido();
+  } catch (e) {
+    console.warn("No se pudo registrar el pedido:", e);   // igual se puede enviar por WhatsApp
+  }
+  const mensaje = registro ? registro.mensaje : mensajePedido();
+  boton.disabled = false;
+  boton.textContent = "Enviar pedido por WhatsApp";
+  enviandoPedido = false;
+  if (registro) {   // ya quedó guardado: se vacía el carrito
+    carrito = [];
+    actualizar();
+    abrirCarrito(false);
+  }
+  mostrarEnvio(`https://wa.me/${datos.tienda.whatsapp}?text=${encodeURIComponent(mensaje)}`, fotos, registro);
+});
+
+// Después de tocar "Enviar": número del pedido, botón de WhatsApp y, si hace falta, las fotos.
+// WhatsApp se abre con un toque nuevo porque el teléfono bloquea abrirlo después de esperar.
+function mostrarEnvio(url, fotos, registro) {
+  const varias = fotos.length > 1;
+  const pasos = fotos.length > 0 && !registro?.fotosGuardadas;   // las fotos tienen que ir por WhatsApp
+  $("#tituloEnvio").textContent = registro ? "¡Pedido registrado!" : "Envía tu pedido por WhatsApp";
+  $("#numeroEnvio").hidden = !registro;
+  $("#numeroEnvio").textContent = registro ? `N° ${registro.numero}` : "";
+  $("#textoEnvio").textContent = (registro
+    ? `Ahora envíalo por WhatsApp para que ${datos.tienda.nombre} lo confirme.` +
+      (registro.fotosGuardadas ? (varias ? " Tus fotos ya quedaron guardadas con el pedido." : " Tu foto ya quedó guardada con el pedido.") : "") +
+      " Puedes ver cómo va en Mis pedidos."
+    : "No pudimos guardarlo en Mis pedidos (revisa tu conexión), pero puedes enviarlo por WhatsApp igual.") +
+    (pasos ? " WhatsApp no deja adjuntar fotos desde un enlace, por eso son dos pasos." : "");
+  $("#irWhatsapp").textContent = pasos ? "1. Enviar pedido por WhatsApp" : "Enviar pedido por WhatsApp";
+  $("#irWhatsapp").onclick = () => window.open(url, "_blank");
+  $("#verMisPedidos").hidden = !registro;
+  $("#pasoFotos").hidden = !fotos.length;
+  if (fotos.length) {
+    // Los archivos se preparan desde ya para que al tocar el botón se abra el menú de compartir al instante
+    const archivos = fotos.map((ft, i) => archivoDesdeDataURL(ft.src, `foto-${i + 1}.jpg`));
+    const compartir = puedeCompartir(archivos);
+    const cuales = varias ? `las ${archivos.length} fotos` : "la foto";
+    $("#enviarFotos").className = pasos ? "btn" : "btn-sec";
+    $("#enviarFotos").textContent = pasos
+      ? (compartir ? `2. Enviar ${cuales}` : `2. Descargar ${varias ? "las fotos" : "la foto"}`)
+      : `También enviar ${cuales} por WhatsApp (opcional)`;
+    $("#ayudaFotos").hidden = !pasos;
+    $("#ayudaFotos").textContent = compartir
+      ? `Después de enviar el pedido, vuelve aquí y toca el paso 2. Elige WhatsApp y luego el chat de ${datos.tienda.nombre}.`
+      : `Después de enviar el pedido, descarga ${varias ? "las fotos y adjúntalas" : "la foto y adjúntala"} en el chat de ${datos.tienda.nombre}.`;
+    $("#enviarFotos").onclick = () => compartirArchivos(archivos);
+    $("#listaFotos").hidden = !pasos;
+    $("#listaFotos").innerHTML = fotos.map((ft, i) => `
+      <div class="paso">
+        <img src="${ft.src}" alt="">
+        <div class="item-info"><small class="sub" style="display:block">Foto #${i + 1}: ${esc(ft.texto)}</small>
+          ${varias ? `<button class="quitar" data-foto="${i}">Enviar solo esta</button>` : ""}
+        </div>
+      </div>`).join("");
+    $("#listaFotos").onclick = ev => {
+      const b = ev.target.closest("[data-foto]");
+      if (b) compartirArchivos([archivos[+b.dataset.foto]]);
+    };
+  }
+  $("#modalEnvio").hidden = false;
+}
+$("#cerrarEnvio").onclick = () => $("#modalEnvio").hidden = true;
+$("#verMisPedidos").onclick = () => $("#modalEnvio").hidden = true;
+
+
+
+// Productos e inventario
+function renderAdminProductos() {
+  $("#listaAdmin").innerHTML = datos.productos.map(p => `
+    <div class="fila-admin">
+      ${p.imagenes[0] ? `<img class="mini" src="${esc(p.imagenes[0])}" alt="">` : `<div class="mini"></div>`}
+      <div class="item-info">
+        <div class="nombre">${esc(p.nombre)}</div>
+        <small>${dinero(p.precio)}, ${esc(p.categoria)}, ${p.imagenes.length} ${p.imagenes.length === 1 ? "foto" : "fotos"}</small>
+      </div>
+      <div class="cant">
+        <button data-stock="-1" data-id="${p.id}" aria-label="Restar stock">−</button>
+        <span>${p.stock}</span>
+        <button data-stock="1" data-id="${p.id}" aria-label="Sumar stock">+</button>
+      </div>
+      <button class="quitar" data-editar="${p.id}">Editar</button>
+    </div>`).join("") || `<p class="vacio">Aún no hay productos. Crea el primero.</p>`;
+}
+
+$("#listaAdmin").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.editar) return editarProducto(+b.dataset.editar);
+  const p = prod(+b.dataset.id);
+  p.stock = Math.max(0, p.stock + +b.dataset.stock);
+  guardarDatos();
+  renderAdminProductos();
+  guardarProductosNube(datos.productos).catch(() => {});
+});
+
+const MAX_FOTOS = 6;
+let editando = null, imgsEdit = [];
+
+function renderMiniaturas() {
+  $("#pFotos").innerHTML = imgsEdit.map((src, k) => `
+    <div class="mini-foto">
+      <img src="${esc(src)}" alt="Foto ${k + 1}">
+      ${k === 0 ? `<span class="portada">Portada</span>`
+        : `<button type="button" data-portada="${k}" aria-label="Usar de portada">★</button>`}
+      <button type="button" class="quitar-foto" data-quitar-foto="${k}" aria-label="Quitar foto">×</button>
+    </div>`).join("");
+  $("#pFotosAyuda").hidden = imgsEdit.length < 2;
+}
+
+function editarProducto(id) {
+  const p = id ? prod(id) : null;
+  editando = id;
+  imgsEdit = [...(p?.imagenes || [])];
+  renderMiniaturas();
+  $("#tituloProducto").textContent = p ? "Editar producto" : "Nuevo producto";
+  $("#pNombre").value = p?.nombre || "";
+  $("#pCategoria").value = p?.categoria || "";
+  $("#pPrecio").value = pesosCampo(p?.precio);
+  $("#pStock").value = p?.stock ?? "";
+  $("#pPersonaliza").value = p?.personaliza || "";
+  $("#pImg").value = "";
+  $("#eliminarProducto").hidden = !p;
+  $("#listaCategorias").innerHTML = [...new Set(datos.productos.map(x => x.categoria))]
+    .map(c => `<option value="${esc(c)}">`).join("");
+  $("#modalProducto").hidden = false;
+}
+
+$("#nuevoProducto").onclick = () => editarProducto(null);
+$("#cancelarProducto").onclick = () => $("#modalProducto").hidden = true;
+
+$("#pImg").addEventListener("change", async e => {
+  const elegidas = [...e.target.files];
+  const caben = elegidas.slice(0, MAX_FOTOS - imgsEdit.length);
+  if (elegidas.length > caben.length) aviso(`Máximo ${MAX_FOTOS} fotos por producto`);
+  for (const archivo of caben) {
+    try { imgsEdit.push(await reducirImagen(archivo)); }
+    catch { aviso("No se pudo abrir una de las fotos. Prueba con otra."); }
+  }
+  e.target.value = "";
+  renderMiniaturas();
+});
+
+$("#pFotos").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.portada) imgsEdit.unshift(...imgsEdit.splice(+b.dataset.portada, 1));
+  if (b.dataset.quitarFoto) imgsEdit.splice(+b.dataset.quitarFoto, 1);
+  renderMiniaturas();
+});
+
+alEnviar($("#formProducto"), async () => {
+  if (isNaN(leerPesos($("#pPrecio").value))) {
+    $("#pPrecio").focus();
+    return aviso("Escribe el precio, por ejemplo 35.000");
+  }
+
+  const botonGuardar = $("#formProducto [type=submit]");
+  const textoOriginal = botonGuardar.textContent;
+  botonGuardar.disabled = true;
+  botonGuardar.textContent = "Guardando en la nube…";
+
+  try {
+    const idProd = editando || (Math.max(0, ...datos.productos.map(p => p.id)) + 1);
+    const fotosFinales = [];
+
+    // Subir a Firebase Storage cualquier foto nueva (que esté en Base64)
+    const hayNuevas = imgsEdit.some(src => src.startsWith("data:"));
+    if (hayNuevas) aviso("Subiendo fotos a Firebase Storage…");
+
+    for (let k = 0; k < imgsEdit.length; k++) {
+      const src = imgsEdit[k];
+      if (src.startsWith("data:")) {
+        const nombreArchivo = `prod_${idProd}_${Date.now()}_${k + 1}.jpg`;
+        try {
+          const urlNube = await subirFotoProductoStorage(src, nombreArchivo);
+          fotosFinales.push(urlNube);
+        } catch (errFoto) {
+          console.warn("Fallo al subir a Storage, guardando copia comprimida:", errFoto);
+          fotosFinales.push(src);
+        }
+      } else {
+        fotosFinales.push(src);
+      }
+    }
+
+    const valores = {
+      nombre: $("#pNombre").value.trim(),
+      categoria: $("#pCategoria").value.trim(),
+      precio: leerPesos($("#pPrecio").value),
+      stock: Math.max(0, Math.floor(+$("#pStock").value)),
+      personaliza: $("#pPersonaliza").value,
+      imagenes: fotosFinales,
+    };
+
+    if (editando) Object.assign(prod(editando), valores);
+    else datos.productos.push({ id: idProd, ...valores });
+
+    // Guardar en respaldo local
+    guardarDatos();
+
+    // Guardar en Firestore (1 solo documento para todo el catálogo!)
+    aviso("Guardando catálogo en Firebase…");
+    try {
+      await guardarProductosNube(datos.productos);
+      aviso("Producto guardado y sincronizado en la nube");
+    } catch (errCloud) {
+      console.warn("Error al guardar en Firestore:", errCloud);
+      aviso("Guardado localmente. Revisa la conexión con Firebase.");
+    }
+
+    $("#modalProducto").hidden = true;
+    renderAdminProductos();
+    renderCatalogo();
+    renderChips();
+  } catch (err) {
+    console.error("Error al procesar producto:", err);
+    aviso("Error al guardar: " + (err.message || "inténtalo de nuevo"));
+  } finally {
+    botonGuardar.disabled = false;
+    botonGuardar.textContent = textoOriginal;
+  }
+});
+
+$("#eliminarProducto").onclick = async () => {
+  if (!confirm("¿Eliminar este producto de la tienda?")) return;
+  datos.productos = datos.productos.filter(p => p.id !== editando);
+  guardarDatos();
+  $("#modalProducto").hidden = true;
+  renderAdminProductos();
+  renderCatalogo();
+  renderChips();
+  aviso("Eliminando de la nube…");
+  try {
+    await guardarProductosNube(datos.productos);
+    aviso("Producto eliminado de la nube");
+  } catch (e) {
+    aviso("Eliminado localmente");
+  }
+};
+
+// Zonas de delivery
+function renderAdminZonas() {
+  $("#listaZonas").innerHTML = datos.zonas.map((z, i) => `
+    <div class="fila-admin">
+      <input data-zona="${i}" data-campo="nombre" value="${esc(z.nombre)}" aria-label="Nombre de la zona" style="flex:2">
+      <input data-zona="${i}" data-campo="precio" inputmode="numeric" autocomplete="off" value="${pesosCampo(z.precio)}" placeholder="A convenir" aria-label="Precio del delivery" style="flex:1">
+      <button class="quitar peligro" data-borrar="${i}">Borrar</button>
+    </div>`).join("") || `<p class="vacio">No hay zonas. Agrega la primera.</p>`;
+}
+
+$("#listaZonas").addEventListener("change", e => {
+  const i = e.target.dataset.zona;
+  if (i === undefined) return;
+  const z = datos.zonas[i];
+  if (e.target.dataset.campo === "nombre") z.nombre = e.target.value.trim() || "Zona sin nombre";
+  else {
+    const v = leerPesos(e.target.value);
+    if (e.target.value.trim() && isNaN(v)) return aviso("Escribe solo el monto, por ejemplo 8.000");
+    z.precio = isNaN(v) ? null : v;
+    e.target.value = pesosCampo(z.precio);
+  }
+  if (guardarDatos()) {
+    aviso("Zona guardada");
+    if (typeof guardarZonasNube === "function") guardarZonasNube(datos.zonas).catch(() => {});
+  }
+});
+
+$("#listaZonas").addEventListener("click", e => {
+  const b = e.target.closest("[data-borrar]");
+  if (!b) return;
+  datos.zonas.splice(+b.dataset.borrar, 1);
+  guardarDatos();
+  renderAdminZonas();
+  if (typeof guardarZonasNube === "function") guardarZonasNube(datos.zonas).catch(() => {});
+});
+
+$("#nuevaZona").onclick = () => {
+  datos.zonas.push({ nombre: "Nueva zona", precio: null });
+  guardarDatos();
+  renderAdminZonas();
+  if (typeof guardarZonasNube === "function") guardarZonasNube(datos.zonas).catch(() => {});
+  $("#listaZonas").lastElementChild.querySelector("input").select();
+};
+
+// Pagos y tasas
+function renderAdminPagos() {
+  $("#tasaUsd").value = datos.tasas.usd ? numeroVE(datos.tasas.usd) : "";
+  $("#tasaBs").value = datos.tasas.bs ? numeroVE(datos.tasas.bs) : "";
+  $("#listaPagos").innerHTML = datos.pagos.map((m, i) => `
+    <div class="fila-admin pago-admin">
+      <div class="fila">
+        <input data-pago="${i}" data-campo="nombre" value="${esc(m.nombre)}" aria-label="Método de pago" style="flex:1">
+        <select data-pago="${i}" data-campo="moneda" aria-label="Moneda" style="flex:none">
+          ${Object.entries(MONEDAS).map(([cod, txt]) => `<option value="${cod}" ${m.moneda === cod ? "selected" : ""}>${txt}</option>`).join("")}
+        </select>
+        <button class="quitar peligro" data-borrar="${i}">Borrar</button>
+      </div>
+      <small class="sub">Comprobante que se le pide a la clienta (vacío si no aplica)</small>
+      <input data-pago="${i}" data-campo="referencia" value="${esc(m.referencia || "")}" aria-label="Comprobante que se pide"
+        placeholder="Ej: Número de referencia">
+      <small class="sub">Datos para pagar, uno por línea</small>
+      <textarea data-pago="${i}" data-campo="datos" rows="3" aria-label="Datos para pagar"
+        placeholder="Ej: Cuenta: 123-456">${esc(m.datos || "")}</textarea>
+    </div>`).join("") || `<p class="vacio">No hay métodos de pago. Agrega el primero.</p>`;
+}
+
+["tasaUsd", "tasaBs"].forEach(id => $("#" + id).addEventListener("change", e => {
+  const texto = e.target.value.trim();
+  const v = leerNumero(texto);
+  if (texto && !(v > 0)) return aviso("Escribe solo el número de la tasa, por ejemplo 2,9");
+  datos.tasas[id === "tasaUsd" ? "usd" : "bs"] = texto ? v : null;
+  if (guardarDatos()) {
+    aviso("Tasa guardada");
+    if (typeof guardarTasasNube === "function") guardarTasasNube(datos.tasas).catch(() => {});
+  }
+  renderAdminPagos();
+}));
+
+$("#listaPagos").addEventListener("change", e => {
+  const i = e.target.dataset.pago;
+  if (i === undefined) return;
+  const m = datos.pagos[i];
+  const campo = e.target.dataset.campo;
+  if (campo === "nombre") m.nombre = e.target.value.trim() || "Método sin nombre";
+  else if (campo === "moneda") m.moneda = e.target.value;
+  else if (campo === "referencia") m.referencia = e.target.value.trim();
+  else m.datos = e.target.value.trim();
+  if (guardarDatos()) aviso("Método guardado");
+});
+
+$("#listaPagos").addEventListener("click", e => {
+  const b = e.target.closest("[data-borrar]");
+  if (!b) return;
+  datos.pagos.splice(+b.dataset.borrar, 1);
+  guardarDatos();
+  renderAdminPagos();
+});
+
+$("#nuevoPago").onclick = () => {
+  datos.pagos.push({ nombre: "Nuevo método", moneda: "COP" });
+  guardarDatos();
+  renderAdminPagos();
+  $("#listaPagos").lastElementChild.querySelector("input").select();
+};
+
+// Quiénes somos: textos, valores y perfiles
+function renderAdminNosotros() {
+  const n = datos.nosotros;
+  document.querySelectorAll("#tabNosotros [data-nos]").forEach(el => el.value = n[el.dataset.nos] || "");
+  const filas = (lista, nombre) => n[lista].map((x, i) => `
+    <div class="fila-admin pago-admin">
+      <div class="fila">
+        <input data-lista="${lista}" data-i="${i}" data-campo="titulo" value="${esc(x.titulo)}" aria-label="Título del ${nombre}" style="flex:1">
+        <button type="button" class="quitar peligro" data-borrar-nos="${lista}" data-i="${i}">Borrar</button>
+      </div>
+      <textarea data-lista="${lista}" data-i="${i}" data-campo="texto" rows="3" aria-label="Texto del ${nombre}">${esc(x.texto)}</textarea>
+    </div>`).join("") || `<p class="vacio">No hay ningún ${nombre}. Agrega uno o deja la sección vacía para ocultarla.</p>`;
+  $("#nosValores").innerHTML = filas("valores", "valor");
+  $("#nosPerfiles").innerHTML = filas("perfiles", "perfil");
+}
+
+$("#tabNosotros").addEventListener("change", e => {
+  const el = e.target, n = datos.nosotros;
+  if (el.dataset.nos) n[el.dataset.nos] = el.value.trim();
+  else if (el.dataset.lista) n[el.dataset.lista][+el.dataset.i][el.dataset.campo] = el.value.trim();
+  else return;
+  if (guardarDatos()) aviso("Guardado");
+});
+
+$("#tabNosotros").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  const n = datos.nosotros;
+  if (b.dataset.agregar) {
+    n[b.dataset.agregar].push({ titulo: b.dataset.agregar === "valores" ? "Nuevo valor" : "Nuevo perfil", texto: "" });
+    guardarDatos();
+    renderAdminNosotros();
+    const nuevas = document.querySelectorAll(`[data-lista="${b.dataset.agregar}"][data-campo="titulo"]`);
+    nuevas[nuevas.length - 1].select();
+  }
+  if (b.dataset.borrarNos) {
+    n[b.dataset.borrarNos].splice(+b.dataset.i, 1);
+    guardarDatos();
+    renderAdminNosotros();
+    aviso("Borrado");
+  }
+  if (b.id === "verNosotros") {
+    $("#salirAdmin").click();
+    location.hash = "nosotros";
+  }
+});
+
+// Catálogos: subir, cambiar o quitar el PDF de cada temporada
+async function renderAdminCatalogos() {
+  $("#cfgNotaCat").value = datos.notaCatalogos || "";
+  const filas = await Promise.all(datos.catalogos.map(async cat => {
+    const hay = !!(await pdfs.leer(cat.id));
+    const estado = hay
+      ? `PDF actual: ${esc(cat.pdfNombre || "catálogo.pdf")}${cat.pdfTamano ? ` (${tamanoTexto(cat.pdfTamano)})` : ""}${cat.pdfFecha ? `, subido el ${fechaCorta(cat.pdfFecha)}` : ""}`
+      : cat.archivo ? `PDF publicado: ${esc(cat.archivo)}` : "Todavía no hay PDF.";
+    return `<div class="fila-admin cat-admin">
+      <h4>Catálogo de ${esc(cat.nombre.toLowerCase())}</h4>
+      <div class="form" style="margin:0">
+        <label>Temporada (opcional)
+          <input data-cat="${esc(cat.id)}" data-campo="temporada" value="${esc(cat.temporada)}" placeholder="Ej: Navidad 2026">
+        </label>
+      </div>
+      <p class="estado-pdf">${estado}</p>
+      <div class="acciones">
+        <label class="btn" style="font-size:.88rem">${hay ? "Cambiar PDF" : "Subir PDF"}
+          <input type="file" accept="application/pdf,.pdf" data-subir="${esc(cat.id)}" hidden>
+        </label>
+        <button type="button" class="btn-sec" data-ver-pdf="${esc(cat.id)}" ${hay || cat.archivo ? "" : "disabled"}>Ver</button>
+        <button type="button" class="btn-sec peligro" data-quitar-pdf="${esc(cat.id)}" ${hay ? "" : "disabled"}>Quitar</button>
+      </div>
+    </div>`;
+  }));
+  $("#adminCatalogos").innerHTML = filas.join("");
+}
+
+$("#adminCatalogos").addEventListener("change", async e => {
+  const el = e.target;
+  if (el.dataset.campo === "temporada") {
+    datos.catalogos.find(c => c.id === el.dataset.cat).temporada = el.value.trim();
+    if (guardarDatos()) aviso("Temporada guardada");
+    return;
+  }
+  if (!el.dataset.subir) return;
+  const archivo = el.files[0];
+  if (!archivo) return;
+  if (!(archivo.type === "application/pdf" || /\.pdf$/i.test(archivo.name))) return aviso("El archivo tiene que ser un PDF");
+  if (archivo.size > 50 * 1048576) return aviso("El PDF pesa más de 50 MB. Comprímelo e inténtalo de nuevo.");
+  aviso("Subiendo catálogo…");
+  const permanente = await pdfs.guardar(el.dataset.subir, archivo);
+  const cat = datos.catalogos.find(c => c.id === el.dataset.subir);
+  Object.assign(cat, { pdfNombre: archivo.name, pdfTamano: archivo.size, pdfFecha: new Date().toISOString() });
+  guardarDatos();
+  aviso(permanente ? "Catálogo guardado" : "Catálogo cargado solo mientras esta página esté abierta");
+  renderAdminCatalogos();
+});
+
+$("#adminCatalogos").addEventListener("click", async e => {
+  const b = e.target.closest("button");
+  if (!b || b.disabled) return;
+  if (b.dataset.verPdf) {
+    const url = await urlCatalogo(datos.catalogos.find(c => c.id === b.dataset.verPdf));
+    if (url) window.open(url, "_blank");
+  }
+  if (b.dataset.quitarPdf) {
+    await pdfs.borrar(b.dataset.quitarPdf);
+    Object.assign(datos.catalogos.find(c => c.id === b.dataset.quitarPdf), { pdfNombre: "", pdfTamano: 0, pdfFecha: "" });
+    guardarDatos();
+    aviso("PDF quitado");
+    renderAdminCatalogos();
+  }
+});
+
+$("#cfgNotaCat").addEventListener("change", e => {
+  datos.notaCatalogos = e.target.value.trim();
+  if (guardarDatos()) aviso("Observación guardada");
+});
+
+// Datos de la tienda
+function llenarConfig() {
+  const t = datos.tienda;
+  $("#cfgNombre").value = t.nombre;
+  $("#cfgWsp").value = t.whatsapp;
+  $("#cfgIg").value = t.instagram || "";
+  $("#cfgTk").value = t.tiktok || "";
+  $("#cfgRetiro").checked = t.retiro;
+  $("#cfgPunto").value = t.puntoRetiro || "";
+  $("#cfgHorario").value = t.horarioRetiro || "";
+}
+
+alEnviar($("#tabTienda"), () => {
+  const t = datos.tienda;
+  t.nombre = $("#cfgNombre").value.trim();
+  t.whatsapp = normalizarWsp($("#cfgWsp").value);
+  t.instagram = $("#cfgIg").value.trim();
+  t.tiktok = $("#cfgTk").value.trim();
+  t.retiro = $("#cfgRetiro").checked;
+  t.puntoRetiro = $("#cfgPunto").value.trim();
+  t.horarioRetiro = $("#cfgHorario").value.trim();
+  if (guardarDatos()) aviso("Cambios guardados");
+  llenarConfig();
+});
+
+
+// ---------- Inicio ----------
+{
+  const hoy = new Date();
+  $("#fecha").min = new Date(hoy.getTime() - hoy.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}
+document.querySelectorAll(".logo").forEach(img => img.src = LOGO);
+$("#favicon").href = LOGO;
+renderTodo();
+
+// Vistas: la tienda, Quiénes somos (#nosotros) y Mis pedidos (#mispedidos)
+let vistaActual = null;
+function mostrarVista() {
+  const destino = location.hash.slice(1);
+  const vista = ["nosotros", "mispedidos"].includes(destino) ? destino : "tienda";
+  const cambio = vista !== vistaActual;
+  vistaActual = vista;
+  $("#tienda").hidden = vista !== "tienda";
+  $("#vistaNosotros").hidden = vista !== "nosotros";
+  $("#vistaPedidos").hidden = vista !== "mispedidos";
+  document.querySelectorAll(".nav a").forEach(a => {
+    a.hash === "#" + vista ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
+  });
+  if (cambio) vista === "mispedidos" ? abrirMisPedidos() : cerrarMisPedidos();
+  const objetivo = vista === "tienda" && destino && document.getElementById(destino);
+  if (objetivo) objetivo.scrollIntoView({ behavior: cambio ? "instant" : "smooth" });
+  else if (cambio) window.scrollTo({ top: 0, behavior: "instant" });
+  if (destino === "admin" && typeof pedirClave === "function") pedirClave();
+}
+window.addEventListener("hashchange", mostrarVista);
+mostrarVista();
