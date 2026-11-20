@@ -1567,7 +1567,13 @@ function mostrarVista() {
   document.querySelectorAll(".nav a").forEach(a => {
     a.hash === "#" + vista ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current");
   });
-  if (cambio) vista === "mispedidos" ? abrirMisPedidos() : cerrarMisPedidos();
+  if (cambio) {
+    if (vista === "mispedidos") {
+      if (typeof abrirMisPedidos === "function") abrirMisPedidos();
+    } else {
+      if (typeof cerrarMisPedidos === "function") cerrarMisPedidos();
+    }
+  }
   const objetivo = vista === "tienda" && destino && document.getElementById(destino);
   if (objetivo) objetivo.scrollIntoView({ behavior: cambio ? "instant" : "smooth" });
   else if (cambio) window.scrollTo({ top: 0, behavior: "instant" });
