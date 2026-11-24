@@ -413,41 +413,62 @@ function archivoADataURL(archivo) {
   });
 }
 
-// Sube el PDF del catálogo de Oro o Plata a la nube (ImageKit vía Backend o Firebase Storage como respaldo)
+// Sube el PDF del catálogo de Oro o Plata a ImageKit (soporta PDFs pequeños y grandes sin congelarse)
 // para que todas las clientas puedan verlo y descargarlo desde cualquier dispositivo
 async function subirPdfCatalogoStorage(archivo, idCat) {
   const nombreLimpio = (archivo.name || `${idCat}.pdf`).replace(/[^a-zA-Z0-9._-]/g, "_");
   const nombreArchivo = `catalogo_${idCat}_${Date.now()}_${nombreLimpio}`;
 
-  // 1. Intentar por el backend de Vercel -> ImageKit (si el PDF pesa hasta ~3.2 MB para no exceder el límite de Vercel Serverless)
-  if (archivo.size <= 3.2 * 1048576) {
-    try {
-      const dataUrl = await archivoADataURL(archivo);
-      const resp = await fetch(`${BACKEND_URL}/api/upload`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          file: dataUrl,
-          fileName: nombreArchivo,
-          folder: "/OroyPlata"
-        })
-      });
-      if (resp.ok) {
-        const data = await resp.json();
-        if (data?.url) return data.url;
+  // 1. Subida directa firmada a ImageKit (funciona con cualquier tamaño de PDF, incluso 20-50 MB)
+  try {
+    const authResp = await conTiempo(fetch(`${BACKEND_URL}/api/upload`), 15000);
+    if (authResp.ok) {
+      const authData = await authResp.json();
+      if (authData.signature && authData.token) {
+        const fd = new FormData();
+        fd.append("file", archivo);
+        fd.append("fileName", nombreArchivo);
+        fd.append("folder", "/OroyPlata");
+        fd.append("useUniqueFileName", "true");
+        fd.append("publicKey", authData.publicKey || "public_VkFyhwNWpWMifBuva1kQvGtPwno=");
+        fd.append("signature", authData.signature);
+        fd.append("expire", String(authData.expire));
+        fd.append("token", authData.token);
+
+        const ikResp = await conTiempo(fetch("https://upload.imagekit.io/api/v1/files/upload", {
+          method: "POST",
+          body: fd
+        }), 90000);
+
+        if (ikResp.ok) {
+          const ikData = await ikResp.json();
+          if (ikData?.url) return ikData.url;
+        }
       }
-    } catch (errBackend) {
-      console.warn("Aviso: Subiendo PDF directamente a Firebase Storage:", errBackend);
+    }
+  } catch (errDirect) {
+    console.warn("Aviso: Subida directa firmada no disponible aún, probando vía POST:", errDirect);
+  }
+
+  // 2. Subida vía POST al backend de Vercel (para PDFs livianos de hasta ~3.2 MB)
+  if (archivo.size <= 3.2 * 1048576) {
+    const dataUrl = await archivoADataURL(archivo);
+    const resp = await conTiempo(fetch(`${BACKEND_URL}/api/upload`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        file: dataUrl,
+        fileName: nombreArchivo,
+        folder: "/OroyPlata"
+      })
+    }), 45000);
+    if (resp.ok) {
+      const data = await resp.json();
+      if (data?.url) return data.url;
     }
   }
 
-  // 2. Subir directamente a Firebase Storage en la carpeta 'OroyPlata/' (soporta PDFs pesados hasta 50 MB)
-  const { S, app } = await nube();
-  const storage = S.getStorage(app);
-  const storageRef = S.ref(storage, `OroyPlata/${nombreArchivo}`);
-  await conTiempo(S.uploadBytes(storageRef, archivo, { contentType: "application/pdf" }), 120000);
-  const urlDirecta = await conTiempo(S.getDownloadURL(storageRef), 20000);
-  return urlDirecta;
+  throw new Error("El PDF es pesado (>3 MB); actualiza también el backend en Vercel para subir PDFs grandes.");
 }
 
 // ---------- CONEXIÓN CON BACKEND (Vercel) ----------
@@ -564,6 +585,13 @@ function abrirPanel() {
   $("#panelAdmin").hidden = false;
   document.body.style.overflow = "hidden";
   escucharPedidos();
+  // Si la colección OroyPlata aún no existe en Firestore, la crea automáticamente al abrir el panel
+  nube().then(async ({ F, db }) => {
+    const snap = await F.getDoc(F.doc(db, "OroyPlata", "catalogos"));
+    if (!snap.exists()) {
+      await guardarCatalogosNube(datos.catalogos, datos.notaCatalogos);
+    }
+  }).catch(() => {});
 }
 
 // ---------- Pedidos de todas las clientas (panel) ----------
@@ -756,28 +784,39 @@ $("#sincronizarCatalogosNube")?.addEventListener("click", async () => {
   const b = $("#sincronizarCatalogosNube");
   b.disabled = true;
   b.textContent = "Sincronizando…";
-  aviso("Sincronizando catálogos de Oro y Plata con Firebase…");
+  aviso("Creando y sincronizando colección OroyPlata en Firebase…");
   try {
-    // Si hay algún PDF guardado solo en IndexedDB local sin URL en la nube, lo subimos primero
+    // 1. Guardar SIEMPRE primero la colección OroyPlata en Firestore para que exista de inmediato
+    await guardarCatalogosNube(datos.catalogos, datos.notaCatalogos);
+
+    // 2. Si hay algún PDF guardado en IndexedDB local sin URL en la nube, intentamos subirlo a ImageKit
+    let subioPdf = false;
     for (const cat of datos.catalogos) {
       if (!cat.archivo && typeof pdfs !== "undefined") {
         const blobLocal = await pdfs.leer(cat.id);
         if (blobLocal) {
-          aviso(`Subiendo PDF de ${cat.nombre} a la nube…`);
+          aviso(`Subiendo PDF de ${cat.nombre} a ImageKit…`);
           const archivo = blobLocal instanceof File
             ? blobLocal
             : new File([blobLocal], cat.pdfNombre || `${cat.id}.pdf`, { type: "application/pdf" });
-          cat.archivo = await subirPdfCatalogoStorage(archivo, cat.id);
+          try {
+            cat.archivo = await subirPdfCatalogoStorage(archivo, cat.id);
+            subioPdf = true;
+          } catch (errPdf) {
+            console.warn(`No se pudo subir PDF de ${cat.nombre}:`, errPdf);
+          }
         }
       }
     }
-    guardarDatos();
-    await guardarCatalogosNube(datos.catalogos, datos.notaCatalogos);
+    if (subioPdf) {
+      guardarDatos();
+      await guardarCatalogosNube(datos.catalogos, datos.notaCatalogos);
+    }
     if (typeof renderAdminCatalogos === "function") renderAdminCatalogos();
     if (typeof renderCatalogos === "function") renderCatalogos();
-    aviso("¡Catálogos de Oro y Plata sincronizados en Firebase (colección OroyPlata)!");
+    aviso("¡Colección OroyPlata creada y sincronizada en Firebase!");
   } catch (e) {
-    aviso("Error al sincronizar catálogos: " + (e.message || "revisa la conexión"));
+    aviso("Error al sincronizar catálogos: " + (e.message || "revisa las reglas de OroyPlata en Firebase"));
   } finally {
     b.disabled = false;
     b.textContent = "☁️ Sincronizar catálogos con Firebase";
