@@ -1513,10 +1513,12 @@ $("#adminCatalogos").addEventListener("change", async e => {
   await pdfs.guardar(idCat, archivo);
 
   let urlNube = "";
+  let errorSubidaMsg = "";
   if (typeof subirPdfCatalogoStorage === "function") {
     try {
       urlNube = await subirPdfCatalogoStorage(archivo, idCat);
     } catch (errSubida) {
+      errorSubidaMsg = errSubida.message || String(errSubida);
       console.warn("No se pudo subir el PDF a la nube, quedó en local:", errSubida);
     }
   }
@@ -1532,7 +1534,7 @@ $("#adminCatalogos").addEventListener("change", async e => {
   if (typeof guardarCatalogosNube === "function") {
     try {
       await guardarCatalogosNube(datos.catalogos, datos.notaCatalogos);
-      aviso(urlNube ? "¡Catálogo subido y guardado en Firebase (OroyPlata)!" : "Guardado en Firebase (PDF en memoria local)");
+      aviso(urlNube ? "☁️ ¡PDF subido a la nube y guardado en Firebase!" : `Falló subida del PDF: ${errorSubidaMsg}`);
     } catch (errDb) {
       console.warn("Error al guardar en colección OroyPlata:", errDb);
       aviso("Catálogo guardado localmente. Revisa tu conexión con Firebase.");

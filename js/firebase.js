@@ -413,15 +413,26 @@ function archivoADataURL(archivo) {
   });
 }
 
-// Sube el PDF del catálogo de Oro o Plata a ImageKit (soporta PDFs pequeños y grandes sin congelarse)
+// Sube el PDF del catálogo de Oro o Plata a ImageKit (compatible con iPhone/Safari y Android, soporta PDFs pequeños y grandes)
 // para que todas las clientas puedan verlo y descargarlo desde cualquier dispositivo
 async function subirPdfCatalogoStorage(archivo, idCat) {
   const nombreLimpio = (archivo.name || `${idCat}.pdf`).replace(/[^a-zA-Z0-9._-]/g, "_");
   const nombreArchivo = `catalogo_${idCat}_${Date.now()}_${nombreLimpio}`;
 
-  // 1. Subida directa firmada a ImageKit (funciona con cualquier tamaño de PDF, incluso 20-50 MB)
+  // Asegurar que el Blob/File esté fresco en memoria (Safari en iOS falla si un File de IndexedDB se envía directo en FormData)
+  let blobSeguro = archivo;
   try {
-    const authResp = await conTiempo(fetch(`${BACKEND_URL}/api/upload`), 15000);
+    const buffer = await archivo.arrayBuffer();
+    blobSeguro = new Blob([buffer], { type: "application/pdf" });
+  } catch (e) {
+    console.warn("Aviso: Usando archivo directo:", e);
+  }
+
+  let ultimoError = "";
+
+  // 1. Subida directa firmada a ImageKit (funciona con cualquier tamaño de PDF, incluso 10-50 MB)
+  try {
+    const authResp = await conTiempo(fetch(`${BACKEND_URL}/api/upload?t=${Date.now()}`), 15000);
     if (authResp.ok) {
       const authData = await authResp.json();
       if (authData.signature && authData.token) {
@@ -429,7 +440,7 @@ async function subirPdfCatalogoStorage(archivo, idCat) {
         if (pubKey && !pubKey.endsWith("=")) pubKey += "=";
 
         const fd = new FormData();
-        fd.append("file", archivo);
+        fd.append("file", blobSeguro, nombreArchivo);
         fd.append("fileName", nombreArchivo);
         fd.append("folder", "/OroyPlata");
         fd.append("useUniqueFileName", "true");
@@ -441,21 +452,28 @@ async function subirPdfCatalogoStorage(archivo, idCat) {
         const ikResp = await conTiempo(fetch("https://upload.imagekit.io/api/v1/files/upload", {
           method: "POST",
           body: fd
-        }), 90000);
+        }), 120000);
 
         if (ikResp.ok) {
           const ikData = await ikResp.json();
           if (ikData?.url) return ikData.url;
+        } else {
+          const errText = await ikResp.text();
+          ultimoError = `ImageKit (${ikResp.status}): ${errText}`;
+          console.warn("Fallo subida directa a ImageKit:", ultimoError);
         }
       }
+    } else {
+      ultimoError = `Backend auth (${authResp.status})`;
     }
   } catch (errDirect) {
-    console.warn("Aviso: Subida directa firmada no disponible aún, probando vía POST:", errDirect);
+    ultimoError = errDirect.message || String(errDirect);
+    console.warn("Aviso: Subida directa firmada falló:", errDirect);
   }
 
   // 2. Subida vía POST al backend de Vercel (para PDFs livianos de hasta ~3.2 MB)
   if (archivo.size <= 3.2 * 1048576) {
-    const dataUrl = await archivoADataURL(archivo);
+    const dataUrl = await archivoADataURL(blobSeguro);
     const resp = await conTiempo(fetch(`${BACKEND_URL}/api/upload`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -471,7 +489,7 @@ async function subirPdfCatalogoStorage(archivo, idCat) {
     }
   }
 
-  throw new Error("El PDF es pesado (>3 MB); actualiza también el backend en Vercel para subir PDFs grandes.");
+  throw new Error(ultimoError || "No se pudo subir el PDF a ImageKit");
 }
 
 // ---------- CONEXIÓN CON BACKEND (Vercel) ----------
@@ -794,19 +812,18 @@ $("#sincronizarCatalogosNube")?.addEventListener("click", async () => {
 
     // 2. Si hay algún PDF guardado en IndexedDB local sin URL en la nube, intentamos subirlo a ImageKit
     let subioPdf = false;
+    let erroresPdf = [];
     for (const cat of datos.catalogos) {
       if (!cat.archivo && typeof pdfs !== "undefined") {
         const blobLocal = await pdfs.leer(cat.id);
         if (blobLocal) {
           aviso(`Subiendo PDF de ${cat.nombre} a ImageKit…`);
-          const archivo = blobLocal instanceof File
-            ? blobLocal
-            : new File([blobLocal], cat.pdfNombre || `${cat.id}.pdf`, { type: "application/pdf" });
           try {
-            cat.archivo = await subirPdfCatalogoStorage(archivo, cat.id);
+            cat.archivo = await subirPdfCatalogoStorage(blobLocal, cat.id);
             subioPdf = true;
           } catch (errPdf) {
             console.warn(`No se pudo subir PDF de ${cat.nombre}:`, errPdf);
+            erroresPdf.push(`${cat.nombre}: ${errPdf.message || "error"}`);
           }
         }
       }
@@ -817,7 +834,11 @@ $("#sincronizarCatalogosNube")?.addEventListener("click", async () => {
     }
     if (typeof renderAdminCatalogos === "function") renderAdminCatalogos();
     if (typeof renderCatalogos === "function") renderCatalogos();
-    aviso("¡Colección OroyPlata creada y sincronizada en Firebase!");
+    if (erroresPdf.length) {
+      aviso("Toque 'Cambiar PDF' para volver a elegir el archivo (" + erroresPdf[0] + ")");
+    } else {
+      aviso("¡Catálogos de Oro y Plata sincronizados en la nube!");
+    }
   } catch (e) {
     aviso("Error al sincronizar catálogos: " + (e.message || "revisa las reglas de OroyPlata en Firebase"));
   } finally {
