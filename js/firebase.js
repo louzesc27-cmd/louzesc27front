@@ -350,6 +350,106 @@ async function guardarTasasNube(tasas = datos.tasas) {
   }
 }
 
+// ---------- Catálogos de Oro y Plata en la Nube (Colección OroyPlata en Firestore con Caché Local) ----------
+const CLAVE_CACHE_OROYPLATA_TIEMPO = "louze-oroyplata-sync-time";
+
+// 1 Sola lectura por visitante (o 0 si está en caché local de 15 min):
+async function cargarCatalogosNube(forzar = false) {
+  try {
+    const ahora = Date.now();
+    const ultimaLectura = +(localStorage.getItem(CLAVE_CACHE_OROYPLATA_TIEMPO) || 0);
+
+    if (!forzar && datos.catalogos && datos.catalogos.length > 0 && (ahora - ultimaLectura < CACHE_CATALOGO_MS)) {
+      return datos.catalogos;
+    }
+
+    const { F, db } = await nube();
+    const docRef = F.doc(db, "OroyPlata", "catalogos");
+    const snap = await F.getDoc(docRef);
+    if (snap.exists()) {
+      const data = snap.data();
+      if (data) {
+        if (Array.isArray(data.lista) && data.lista.length > 0) {
+          datos.catalogos = data.lista;
+        }
+        if (typeof data.notaCatalogos === "string") {
+          datos.notaCatalogos = data.notaCatalogos;
+        }
+        localStorage.setItem(CLAVE_CACHE_OROYPLATA_TIEMPO, String(ahora));
+        guardarDatos();
+        if (typeof renderCatalogos === "function") renderCatalogos();
+        if ($("#panelAdmin") && !$("#panelAdmin").hidden && typeof renderAdminCatalogos === "function") {
+          renderAdminCatalogos();
+        }
+        return datos.catalogos;
+      }
+    }
+  } catch (e) {
+    console.warn("Aviso: Usando catálogos de Oro y Plata locales (Firebase aún no conectado o sin conexión):", e);
+  }
+  return null;
+}
+
+// Guarda los catálogos de Oro y Plata y su nota en Firestore en 'OroyPlata/catalogos'
+async function guardarCatalogosNube(lista = datos.catalogos, notaCatalogos = datos.notaCatalogos) {
+  const { F, db } = await nube();
+  const docData = {
+    lista: lista,
+    notaCatalogos: notaCatalogos || "",
+    actualizado: F.serverTimestamp()
+  };
+  await conTiempo(F.setDoc(F.doc(db, "OroyPlata", "catalogos"), docData), 25000);
+  localStorage.setItem(CLAVE_CACHE_OROYPLATA_TIEMPO, String(Date.now()));
+  return true;
+}
+
+// Convierte un archivo (File/Blob) a DataURL base64 para enviarlo al backend
+function archivoADataURL(archivo) {
+  return new Promise((ok, mal) => {
+    const r = new FileReader();
+    r.onload = () => ok(r.result);
+    r.onerror = mal;
+    r.readAsDataURL(archivo);
+  });
+}
+
+// Sube el PDF del catálogo de Oro o Plata a la nube (ImageKit vía Backend o Firebase Storage como respaldo)
+// para que todas las clientas puedan verlo y descargarlo desde cualquier dispositivo
+async function subirPdfCatalogoStorage(archivo, idCat) {
+  const nombreLimpio = (archivo.name || `${idCat}.pdf`).replace(/[^a-zA-Z0-9._-]/g, "_");
+  const nombreArchivo = `catalogo_${idCat}_${Date.now()}_${nombreLimpio}`;
+
+  // 1. Intentar por el backend de Vercel -> ImageKit (si el PDF pesa hasta ~3.2 MB para no exceder el límite de Vercel Serverless)
+  if (archivo.size <= 3.2 * 1048576) {
+    try {
+      const dataUrl = await archivoADataURL(archivo);
+      const resp = await fetch(`${BACKEND_URL}/api/upload`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          file: dataUrl,
+          fileName: nombreArchivo,
+          folder: "/OroyPlata"
+        })
+      });
+      if (resp.ok) {
+        const data = await resp.json();
+        if (data?.url) return data.url;
+      }
+    } catch (errBackend) {
+      console.warn("Aviso: Subiendo PDF directamente a Firebase Storage:", errBackend);
+    }
+  }
+
+  // 2. Subir directamente a Firebase Storage en la carpeta 'OroyPlata/' (soporta PDFs pesados hasta 50 MB)
+  const { S, app } = await nube();
+  const storage = S.getStorage(app);
+  const storageRef = S.ref(storage, `OroyPlata/${nombreArchivo}`);
+  await conTiempo(S.uploadBytes(storageRef, archivo, { contentType: "application/pdf" }), 120000);
+  const urlDirecta = await conTiempo(S.getDownloadURL(storageRef), 20000);
+  return urlDirecta;
+}
+
 // ---------- CONEXIÓN CON BACKEND (Vercel) ----------
 // El frontend llama al backend (que está en su propio repositorio en Vercel) donde residen las APIs seguras
 const BACKEND_URL = "https://louzesc27backend.vercel.app";
@@ -645,10 +745,44 @@ $("#cerrarSesion").onclick = async () => {
   aviso("Sesión cerrada en este teléfono");
 };
 
-// Cargar productos, zonas y tasas desde Firebase en 1 sola lectura cada uno al iniciar la página
+// Cargar productos, zonas, tasas y catálogos de Oro y Plata desde Firebase en 1 sola lectura cada uno al iniciar la página
 cargarProductosNube();
 cargarZonasNube();
 cargarTasasNube();
+cargarCatalogosNube();
+
+// Botón en panel admin para sincronizar manualmente los catálogos de Oro y Plata con Firebase
+$("#sincronizarCatalogosNube")?.addEventListener("click", async () => {
+  const b = $("#sincronizarCatalogosNube");
+  b.disabled = true;
+  b.textContent = "Sincronizando…";
+  aviso("Sincronizando catálogos de Oro y Plata con Firebase…");
+  try {
+    // Si hay algún PDF guardado solo en IndexedDB local sin URL en la nube, lo subimos primero
+    for (const cat of datos.catalogos) {
+      if (!cat.archivo && typeof pdfs !== "undefined") {
+        const blobLocal = await pdfs.leer(cat.id);
+        if (blobLocal) {
+          aviso(`Subiendo PDF de ${cat.nombre} a la nube…`);
+          const archivo = blobLocal instanceof File
+            ? blobLocal
+            : new File([blobLocal], cat.pdfNombre || `${cat.id}.pdf`, { type: "application/pdf" });
+          cat.archivo = await subirPdfCatalogoStorage(archivo, cat.id);
+        }
+      }
+    }
+    guardarDatos();
+    await guardarCatalogosNube(datos.catalogos, datos.notaCatalogos);
+    if (typeof renderAdminCatalogos === "function") renderAdminCatalogos();
+    if (typeof renderCatalogos === "function") renderCatalogos();
+    aviso("¡Catálogos de Oro y Plata sincronizados en Firebase (colección OroyPlata)!");
+  } catch (e) {
+    aviso("Error al sincronizar catálogos: " + (e.message || "revisa la conexión"));
+  } finally {
+    b.disabled = false;
+    b.textContent = "☁️ Sincronizar catálogos con Firebase";
+  }
+});
 
 // Botón en panel admin para sincronizar manualmente el catálogo con Firebase
 $("#sincronizarNube")?.addEventListener("click", async () => {

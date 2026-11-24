@@ -279,7 +279,10 @@
   </div>
 
   <div class="seccion" id="tabCatalogos" hidden>
-    <p class="sub">Sube el PDF de cada catálogo cuando llegue la temporada nueva. Al subir otro, reemplaza al anterior.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+      <button type="button" class="btn-sec" id="sincronizarCatalogosNube">☁️ Sincronizar catálogos con Firebase</button>
+    </div>
+    <p class="sub">Sube el PDF de cada catálogo cuando llegue la temporada nueva. Al subir otro, reemplaza al anterior y se guarda en la nube para todas las clientas.</p>
     <div id="adminCatalogos" class="lista"></div>
     <div class="form" style="margin-top:0">
       <label>Observación que ven las clientas

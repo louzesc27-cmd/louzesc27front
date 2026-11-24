@@ -610,6 +610,7 @@ const pdfs = (() => {
 
 const urlsPdf = {};
 async function urlCatalogo(cat) {
+  if (cat.archivo) return cat.archivo;
   const blob = await pdfs.leer(cat.id);
   if (blob) {
     if (!urlsPdf[cat.id] || urlsPdf[cat.id].blob !== blob) {
@@ -618,7 +619,7 @@ async function urlCatalogo(cat) {
     }
     return urlsPdf[cat.id].url;
   }
-  return cat.archivo || "";
+  return "";
 }
 
 const tamanoTexto = b => b >= 1048576 ? `${(b / 1048576).toLocaleString("es-VE", { maximumFractionDigits: 1 })} MB` : `${Math.max(1, Math.round(b / 1024))} KB`;
@@ -1453,10 +1454,15 @@ $("#tabNosotros").addEventListener("click", e => {
 async function renderAdminCatalogos() {
   $("#cfgNotaCat").value = datos.notaCatalogos || "";
   const filas = await Promise.all(datos.catalogos.map(async cat => {
-    const hay = !!(await pdfs.leer(cat.id));
-    const estado = hay
-      ? `PDF actual: ${esc(cat.pdfNombre || "catálogo.pdf")}${cat.pdfTamano ? ` (${tamanoTexto(cat.pdfTamano)})` : ""}${cat.pdfFecha ? `, subido el ${fechaCorta(cat.pdfFecha)}` : ""}`
-      : cat.archivo ? `PDF publicado: ${esc(cat.archivo)}` : "Todavía no hay PDF.";
+    const hayLocal = !!(await pdfs.leer(cat.id));
+    const hayNube = !!cat.archivo;
+    const hay = hayNube || hayLocal;
+    const infoDetalles = `${esc(cat.pdfNombre || "catálogo.pdf")}${cat.pdfTamano ? ` (${tamanoTexto(cat.pdfTamano)})` : ""}${cat.pdfFecha ? `, subido el ${fechaCorta(cat.pdfFecha)}` : ""}`;
+    const estado = hayNube
+      ? `☁️ PDF en la nube: ${cat.pdfNombre ? infoDetalles : esc(cat.archivo)}`
+      : hayLocal
+        ? `📱 PDF local (toca Sincronizar): ${infoDetalles}`
+        : "Todavía no hay PDF.";
     return `<div class="fila-admin cat-admin">
       <h4>Catálogo de ${esc(cat.nombre.toLowerCase())}</h4>
       <div class="form" style="margin:0">
@@ -1469,7 +1475,7 @@ async function renderAdminCatalogos() {
         <label class="btn" style="font-size:.88rem">${hay ? "Cambiar PDF" : "Subir PDF"}
           <input type="file" accept="application/pdf,.pdf" data-subir="${esc(cat.id)}" hidden>
         </label>
-        <button type="button" class="btn-sec" data-ver-pdf="${esc(cat.id)}" ${hay || cat.archivo ? "" : "disabled"}>Ver</button>
+        <button type="button" class="btn-sec" data-ver-pdf="${esc(cat.id)}" ${hay ? "" : "disabled"}>Ver</button>
         <button type="button" class="btn-sec peligro" data-quitar-pdf="${esc(cat.id)}" ${hay ? "" : "disabled"}>Quitar</button>
       </div>
     </div>`;
@@ -1481,7 +1487,13 @@ $("#adminCatalogos").addEventListener("change", async e => {
   const el = e.target;
   if (el.dataset.campo === "temporada") {
     datos.catalogos.find(c => c.id === el.dataset.cat).temporada = el.value.trim();
-    if (guardarDatos()) aviso("Temporada guardada");
+    if (guardarDatos()) {
+      aviso("Temporada guardada");
+      renderCatalogos();
+      if (typeof guardarCatalogosNube === "function") {
+        guardarCatalogosNube(datos.catalogos, datos.notaCatalogos).catch(() => {});
+      }
+    }
     return;
   }
   if (!el.dataset.subir) return;
@@ -1489,13 +1501,51 @@ $("#adminCatalogos").addEventListener("change", async e => {
   if (!archivo) return;
   if (!(archivo.type === "application/pdf" || /\.pdf$/i.test(archivo.name))) return aviso("El archivo tiene que ser un PDF");
   if (archivo.size > 50 * 1048576) return aviso("El PDF pesa más de 50 MB. Comprímelo e inténtalo de nuevo.");
-  aviso("Subiendo catálogo…");
-  const permanente = await pdfs.guardar(el.dataset.subir, archivo);
-  const cat = datos.catalogos.find(c => c.id === el.dataset.subir);
-  Object.assign(cat, { pdfNombre: archivo.name, pdfTamano: archivo.size, pdfFecha: new Date().toISOString() });
+
+  const idCat = el.dataset.subir;
+  const cat = datos.catalogos.find(c => c.id === idCat);
+  const labelBtn = el.closest("label");
+  const textoOrig = labelBtn ? labelBtn.childNodes[0].textContent : "Subir PDF";
+  if (labelBtn) labelBtn.childNodes[0].textContent = "Subiendo…";
+  el.disabled = true;
+
+  aviso("Subiendo PDF a la nube…");
+  await pdfs.guardar(idCat, archivo);
+
+  let urlNube = "";
+  if (typeof subirPdfCatalogoStorage === "function") {
+    try {
+      urlNube = await subirPdfCatalogoStorage(archivo, idCat);
+    } catch (errSubida) {
+      console.warn("No se pudo subir el PDF a la nube, quedó en local:", errSubida);
+    }
+  }
+
+  Object.assign(cat, {
+    archivo: urlNube || cat.archivo || "",
+    pdfNombre: archivo.name,
+    pdfTamano: archivo.size,
+    pdfFecha: new Date().toISOString()
+  });
   guardarDatos();
-  aviso(permanente ? "Catálogo guardado" : "Catálogo cargado solo mientras esta página esté abierta");
+
+  if (typeof guardarCatalogosNube === "function") {
+    try {
+      await guardarCatalogosNube(datos.catalogos, datos.notaCatalogos);
+      aviso(urlNube ? "¡Catálogo subido y guardado en Firebase (OroyPlata)!" : "Guardado en Firebase (PDF en memoria local)");
+    } catch (errDb) {
+      console.warn("Error al guardar en colección OroyPlata:", errDb);
+      aviso("Catálogo guardado localmente. Revisa tu conexión con Firebase.");
+    }
+  } else {
+    aviso("Catálogo guardado");
+  }
+
+  el.disabled = false;
+  el.value = "";
+  if (labelBtn) labelBtn.childNodes[0].textContent = textoOrig;
   renderAdminCatalogos();
+  renderCatalogos();
 });
 
 $("#adminCatalogos").addEventListener("click", async e => {
@@ -1506,17 +1556,34 @@ $("#adminCatalogos").addEventListener("click", async e => {
     if (url) window.open(url, "_blank");
   }
   if (b.dataset.quitarPdf) {
-    await pdfs.borrar(b.dataset.quitarPdf);
-    Object.assign(datos.catalogos.find(c => c.id === b.dataset.quitarPdf), { pdfNombre: "", pdfTamano: 0, pdfFecha: "" });
+    const idCat = b.dataset.quitarPdf;
+    await pdfs.borrar(idCat);
+    Object.assign(datos.catalogos.find(c => c.id === idCat), { archivo: "", pdfNombre: "", pdfTamano: 0, pdfFecha: "" });
     guardarDatos();
-    aviso("PDF quitado");
     renderAdminCatalogos();
+    renderCatalogos();
+    if (typeof guardarCatalogosNube === "function") {
+      try {
+        await guardarCatalogosNube(datos.catalogos, datos.notaCatalogos);
+        aviso("PDF quitado de la tienda y de Firebase");
+      } catch {
+        aviso("PDF quitado localmente");
+      }
+    } else {
+      aviso("PDF quitado");
+    }
   }
 });
 
 $("#cfgNotaCat").addEventListener("change", e => {
   datos.notaCatalogos = e.target.value.trim();
-  if (guardarDatos()) aviso("Observación guardada");
+  if (guardarDatos()) {
+    aviso("Observación guardada");
+    renderCatalogos();
+    if (typeof guardarCatalogosNube === "function") {
+      guardarCatalogosNube(datos.catalogos, datos.notaCatalogos).catch(() => {});
+    }
+  }
 });
 
 // Datos de la tienda
