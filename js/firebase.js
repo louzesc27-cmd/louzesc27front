@@ -425,12 +425,15 @@ async function subirPdfCatalogoStorage(archivo, idCat) {
     if (authResp.ok) {
       const authData = await authResp.json();
       if (authData.signature && authData.token) {
+        let pubKey = String(authData.publicKey || "public_VkFyhwNWpWMifBuva1kQvGtPwno=").trim();
+        if (pubKey && !pubKey.endsWith("=")) pubKey += "=";
+
         const fd = new FormData();
         fd.append("file", archivo);
         fd.append("fileName", nombreArchivo);
         fd.append("folder", "/OroyPlata");
         fd.append("useUniqueFileName", "true");
-        fd.append("publicKey", authData.publicKey || "public_VkFyhwNWpWMifBuva1kQvGtPwno=");
+        fd.append("publicKey", pubKey);
         fd.append("signature", authData.signature);
         fd.append("expire", String(authData.expire));
         fd.append("token", authData.token);
