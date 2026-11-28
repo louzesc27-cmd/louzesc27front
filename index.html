@@ -103,7 +103,18 @@
       <label>Entrega
         <select id="zona" required></select>
       </label>
-      <p class="info-retiro" id="infoRetiro" hidden></p>
+      <div class="info-retiro" id="infoRetiro" hidden>
+        <p id="textoRetiro"></p>
+        <div class="mapa-retiro-caja" id="cajaMapaRetiro" hidden>
+          <div class="mapa-retiro-preview">
+            <iframe id="iframeMapaRetiro" title="Mapa del punto de encuentro" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+          </div>
+          <a class="btn-mapa-retiro" id="linkMapaRetiro" target="_blank" rel="noopener">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            Cómo llegar en Google Maps
+          </a>
+        </div>
+      </div>
       <div class="grupo" id="campoDir">
         <label>Ubicación en Google Maps
           <input id="ubicacion" inputmode="url" autocomplete="off" placeholder="Pega aquí el enlace de tu ubicación">
@@ -341,6 +352,9 @@
     <label class="check"><input type="checkbox" id="cfgRetiro"> Ofrecer retiro en punto de encuentro</label>
     <label>Punto de encuentro
       <input id="cfgPunto" placeholder="Ej: Gimnasio El Edén, Barrio Obrero">
+    </label>
+    <label>Enlace de Google Maps del punto de encuentro
+      <input id="cfgMapaRetiro" type="url" placeholder="https://www.google.com/maps/...">
     </label>
     <label>Días y hora de retiro
       <input id="cfgHorario" placeholder="Ej: Lunes a viernes, 5:30 p. m.">

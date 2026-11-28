@@ -15,6 +15,7 @@ const DATOS_INICIALES = {
     tiktok: "https://www.tiktok.com/@louze_sc",
     retiro: true,               // ofrecer retiro en persona
     puntoRetiro: "Gimnasio El Edén, Barrio Obrero",
+    mapaRetiro: "https://www.google.com/maps/place/7%C2%B047'45.0%22N+72%C2%B013'03.5%22W/@7.7952001,-72.2176128,18.5z/data=!4m4!3m3!8m2!3d7.795825!4d-72.217625?entry=ttu&g_ep=EgoyMDI2MTEyMy4wIKXMDSoASAFQAw%3D%3D",
     horarioRetiro: "Lunes a viernes, 5:30 p. m.",
   },
   // Tasas del día: cuántos pesos vale 1 dólar y 1 bolívar (null = sin definir)
@@ -263,6 +264,20 @@ function convertir(cop, moneda) {
 // Saca el enlace de un texto compartido desde Google Maps
 const extraerEnlace = texto => (texto.match(/https?:\/\/\S+/) || [""])[0];
 
+// Extrae coordenadas (lat, lng) o búsqueda de un enlace de Google Maps para mostrar la mini vista previa del mapa
+function urlEmbedMapa(url, nombreLugar = "") {
+  if (!url) return "";
+  // 1. Buscar patrón !3dLAT!4dLNG (ubicación exacta del pin en enlaces de Google Maps)
+  const mPin = url.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
+  if (mPin) return `https://maps.google.com/maps?q=${mPin[1]},${mPin[2]}&z=17&output=embed`;
+  // 2. Buscar patrón ?q=LAT,LNG o @LAT,LNG
+  const mCoord = url.match(/[?@](-?\d+\.\d+),(-?\d+\.\d+)/);
+  if (mCoord) return `https://maps.google.com/maps?q=${mCoord[1]},${mCoord[2]}&z=17&output=embed`;
+  // 3. Respaldo por nombre del punto de encuentro
+  const q = encodeURIComponent(nombreLugar || url);
+  return `https://maps.google.com/maps?q=${q}&z=16&output=embed`;
+}
+
 // Convierte 0412-895.05.80 en 584128950580
 function normalizarWsp(v) {
   v = v.replace(/\D/g, "");
@@ -443,7 +458,21 @@ function renderCarrito() {
   $("#infoRetiro").hidden = !zona?.retiro;
   $("#etqFecha").textContent = zona?.retiro ? "Fecha de retiro" : "Fecha del delivery";
   $("#campoHora").hidden = !!zona?.retiro;   // en el punto de encuentro la hora es fija
-  $("#infoRetiro").textContent = `Retiras tu pedido en ${datos.tienda.puntoRetiro}. Horario: ${datos.tienda.horarioRetiro}`;
+  $("#textoRetiro").textContent = `Retiras tu pedido en ${datos.tienda.puntoRetiro}. Horario: ${datos.tienda.horarioRetiro}`;
+  const linkMapa = (datos.tienda.mapaRetiro || "").trim();
+  const cajaMapa = $("#cajaMapaRetiro");
+  if (cajaMapa) {
+    cajaMapa.hidden = !(zona?.retiro && linkMapa);
+    if (zona?.retiro && linkMapa) {
+      $("#linkMapaRetiro").href = linkMapa;
+      const embedUrl = urlEmbedMapa(linkMapa, datos.tienda.puntoRetiro);
+      const iframe = $("#iframeMapaRetiro");
+      if (iframe && iframe.dataset.src !== embedUrl) {
+        iframe.dataset.src = embedUrl;
+        iframe.src = embedUrl;
+      }
+    }
+  }
   $("#subtotal").textContent = dinero(subtotal);
   $("#costoDelivery").textContent = !zona ? "Elige la zona"
     : zona.precio === null ? "A convenir" : zona.precio === 0 ? "Gratis" : dinero(zona.precio);
@@ -1607,6 +1636,7 @@ function llenarConfig() {
   $("#cfgTk").value = t.tiktok || "";
   $("#cfgRetiro").checked = t.retiro;
   $("#cfgPunto").value = t.puntoRetiro || "";
+  if ($("#cfgMapaRetiro")) $("#cfgMapaRetiro").value = t.mapaRetiro || "";
   $("#cfgHorario").value = t.horarioRetiro || "";
 }
 
@@ -1624,6 +1654,7 @@ alEnviar($("#tabTienda"), async () => {
   t.tiktok = $("#cfgTk").value.trim();
   t.retiro = $("#cfgRetiro").checked;
   t.puntoRetiro = $("#cfgPunto").value.trim();
+  if ($("#cfgMapaRetiro")) t.mapaRetiro = extraerEnlace($("#cfgMapaRetiro").value.trim()) || $("#cfgMapaRetiro").value.trim();
   t.horarioRetiro = $("#cfgHorario").value.trim();
   guardarDatos();
   llenarConfig();

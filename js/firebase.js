@@ -428,9 +428,12 @@ async function cargarTiendaNube(forzar = false) {
           datos.tienda = { ...datos.tienda, ...data.tienda };
         } else {
           // Compatibilidad si los campos están en la raíz del documento
-          ["nombre", "whatsapp", "instagram", "tiktok", "retiro", "puntoRetiro", "horarioRetiro"].forEach(k => {
+          ["nombre", "whatsapp", "instagram", "tiktok", "retiro", "puntoRetiro", "mapaRetiro", "horarioRetiro"].forEach(k => {
             if (data[k] !== undefined) datos.tienda[k] = data[k];
           });
+        }
+        if (data.mapaRetiro && !datos.tienda.mapaRetiro) {
+          datos.tienda.mapaRetiro = data.mapaRetiro;
         }
         if (Array.isArray(data.pagos) && data.pagos.length > 0) {
           datos.pagos = data.pagos;
@@ -458,6 +461,7 @@ async function cargarTiendaNube(forzar = false) {
 // Guarda todos los datos de la empresa/tienda en 1 solo documento en Firestore ('empresa/datos')
 async function guardarTiendaNube(tienda = datos.tienda) {
   const { F, db } = await nube();
+  const mapaUrl = tienda.mapaRetiro || "https://www.google.com/maps/place/7%C2%B047'45.0%22N+72%C2%B013'03.5%22W/@7.7952001,-72.2176128,18.5z/data=!4m4!3m3!8m2!3d7.795825!4d-72.217625?entry=ttu&g_ep=EgoyMDI2MTEyMy4wIKXMDSoASAFQAw%3D%3D";
   const docData = {
     nombre: tienda.nombre || "Louze",
     whatsapp: tienda.whatsapp || "",
@@ -465,6 +469,7 @@ async function guardarTiendaNube(tienda = datos.tienda) {
     tiktok: tienda.tiktok || "",
     retiro: !!tienda.retiro,
     puntoRetiro: tienda.puntoRetiro || "",
+    mapaRetiro: mapaUrl,
     horarioRetiro: tienda.horarioRetiro || "",
     tienda: {
       nombre: tienda.nombre || "Louze",
@@ -473,6 +478,7 @@ async function guardarTiendaNube(tienda = datos.tienda) {
       tiktok: tienda.tiktok || "",
       retiro: !!tienda.retiro,
       puntoRetiro: tienda.puntoRetiro || "",
+      mapaRetiro: mapaUrl,
       horarioRetiro: tienda.horarioRetiro || ""
     },
     pagos: datos.pagos || [],
@@ -900,6 +906,7 @@ $("#sincronizarTiendaNube")?.addEventListener("click", async () => {
     t.tiktok = $("#cfgTk").value.trim();
     t.retiro = $("#cfgRetiro").checked;
     t.puntoRetiro = $("#cfgPunto").value.trim();
+    if ($("#cfgMapaRetiro")) t.mapaRetiro = extraerEnlace($("#cfgMapaRetiro").value.trim()) || $("#cfgMapaRetiro").value.trim() || t.mapaRetiro;
     t.horarioRetiro = $("#cfgHorario").value.trim();
     guardarDatos();
     await guardarTiendaNube(t);
