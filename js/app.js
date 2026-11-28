@@ -221,10 +221,15 @@ let carrito = [];        // { key, id, cant, fotos }
 
 // Productos que llevan fotos de la clienta
 const PERSONALIZA = {
-  corazon: { lados: 1, forma: "corazon", etiqueta: "Con tu foto", ayuda: "Sube una foto y acomódala dentro del corazón." },
-  llavero: { lados: 2, forma: "rect", etiqueta: "Con 2 fotos", ayuda: "Sube una foto para cada lado y acomódala dentro del rectángulo." },
+  corazon:   { lados: 1, forma: "corazon",  etiqueta: "Con tu foto",  ayuda: "Sube una foto y acomódala dentro del corazón." },
+  llavero:   { lados: 2, forma: "rect",     etiqueta: "Con 2 fotos",  ayuda: "Sube una foto para cada lado y acomódala dentro del rectángulo." },
+  polaroid9: { lados: 9, forma: "polaroid", etiqueta: "Con 9 fotos",  ayuda: "Sube tus 9 fotos (del 1 al 9, puedes elegir varias a la vez) y acomoda cada una dentro de su Polaroid." },
 };
-const tipoDe = p => PERSONALIZA[p.personaliza] || null;
+const tipoDe = p => {
+  if (PERSONALIZA[p.personaliza]) return PERSONALIZA[p.personaliza];
+  if (/polaroid/i.test(p.nombre || "") && /9/.test(p.nombre || "")) return PERSONALIZA.polaroid9;
+  return null;
+};
 let categoria = "Todos";
 let siguienteKey = 1;
 
@@ -827,16 +832,28 @@ function descargarArchivos(archivos) {
   aviso(archivos.length > 1 ? "Fotos descargadas. Adjúntalas en el chat de WhatsApp." : "Foto descargada. Adjúntala en el chat de WhatsApp.");
 }
 
-// ---------- Editor de fotos (corazón o rectángulo, uno o dos lados) ----------
+// ---------- Editor de fotos (corazón, rectángulo o 9 Polaroids del 1 al 9) ----------
 const lienzo = $("#lienzo"), ctx = lienzo.getContext("2d"), S = lienzo.width;
 let editor = { id: null, forma: "corazon", lados: [], actual: 0 };
 let arrastre = null;
 const ladoActual = () => editor.lados[editor.actual];
 
-// Zona de la foto dentro del lienzo: el rectángulo del llavero es vertical, como una placa
+// Zona de la foto dentro del lienzo:
+// - RECT: el rectángulo del llavero es vertical, como una placa
+// - POLAROID_MARCO: marco exterior tipo Polaroid con margen blanco inferior más amplio
+// - POLAROID_FOTO: ventana cuadrada interior donde va la foto del cliente (1 al 9)
 const RECT = { x: S * 0.19, y: S * 0.04, w: S * 0.62, h: S * 0.92, r: S * 0.04 };
+const POLAROID_MARCO = { x: S * 0.12, y: S * 0.04, w: S * 0.76, h: S * 0.92 };
+const POLAROID_FOTO  = { x: S * 0.17, y: S * 0.09, w: S * 0.66, h: S * 0.66 };
 
 function trazarForma(c) {
+  if (editor.forma === "polaroid") {
+    const { x, y, w, h } = POLAROID_FOTO;
+    c.beginPath();
+    c.rect(x, y, w, h);
+    c.closePath();
+    return;
+  }
   if (editor.forma === "rect") {
     const { x, y, w, h, r } = RECT;   // rectángulo con esquinas redondeadas (sirve también en teléfonos viejos)
     c.beginPath();
@@ -866,6 +883,63 @@ function trazarForma(c) {
 function dibujar(c, guia, lado = ladoActual()) {
   const { img, zoom, x, y } = lado;
   c.clearRect(0, 0, S, S);
+
+  if (editor.forma === "polaroid") {
+    const m = POLAROID_MARCO, f = POLAROID_FOTO;
+    // Papel blanco del Polaroid
+    c.fillStyle = "#ffffff";
+    c.fillRect(m.x, m.y, m.w, m.h);
+    if (guia) {
+      c.save();
+      c.setLineDash([8, 6]);
+      c.lineWidth = 2.5;
+      c.strokeStyle = "#111111";
+      c.strokeRect(m.x, m.y, m.w, m.h);
+      c.restore();
+    }
+    if (!img) {
+      c.fillStyle = "#f5f0eb";
+      c.fillRect(f.x, f.y, f.w, f.h);
+      c.save();
+      c.setLineDash([7, 5]);
+      c.lineWidth = 2;
+      c.strokeStyle = "#222222";
+      c.strokeRect(f.x, f.y, f.w, f.h);
+      c.restore();
+      c.fillStyle = "#111111";
+      c.font = "700 84px Manrope, sans-serif";
+      c.textAlign = "center";
+      c.textBaseline = "middle";
+      c.fillText(String(editor.actual + 1), f.x + f.w / 2, f.y + f.h / 2);
+      c.textBaseline = "alphabetic";
+      c.fillStyle = "#560c18";
+      c.font = "600 22px Manrope, sans-serif";
+      c.fillText(`Sube la foto #${editor.actual + 1}`, m.x + m.w / 2, m.y + m.h - 40);
+      return;
+    }
+    const k = Math.max(f.w / img.width, f.h / img.height) * zoom;
+    const w = img.width * k, h = img.height * k;
+    const px = f.x + (f.w - w) / 2 + x, py = f.y + (f.h - h) / 2 + y;
+    c.save();
+    trazarForma(c);
+    c.clip();
+    c.drawImage(img, px, py, w, h);
+    c.restore();
+    if (guia) {
+      c.save();
+      c.setLineDash([7, 5]);
+      c.lineWidth = 2;
+      c.strokeStyle = "rgba(0,0,0,.65)";
+      c.strokeRect(f.x, f.y, f.w, f.h);
+      c.restore();
+      c.fillStyle = "#560c18";
+      c.font = "700 22px Manrope, sans-serif";
+      c.textAlign = "center";
+      c.fillText(`Foto #${editor.actual + 1} de 9`, m.x + m.w / 2, m.y + m.h - 40);
+    }
+    return;
+  }
+
   if (!img) {
     trazarForma(c); c.fillStyle = "#560c18"; c.fill();
     c.fillStyle = "#e3c996"; c.font = "600 28px Manrope, sans-serif"; c.textAlign = "center";
@@ -882,26 +956,35 @@ function dibujar(c, guia, lado = ladoActual()) {
 
 function limitar() {
   const l = ladoActual();
-  const k = Math.max(S / l.img.width, S / l.img.height) * l.zoom;
-  const mx = (l.img.width * k - S) / 2, my = (l.img.height * k - S) / 2;
+  const baseW = editor.forma === "polaroid" ? POLAROID_FOTO.w : S;
+  const baseH = editor.forma === "polaroid" ? POLAROID_FOTO.h : S;
+  const k = Math.max(baseW / l.img.width, baseH / l.img.height) * l.zoom;
+  const mx = (l.img.width * k - baseW) / 2, my = (l.img.height * k - baseH) / 2;
   l.x = Math.max(-mx, Math.min(mx, l.x));
   l.y = Math.max(-my, Math.min(my, l.y));
 }
 
-// Botones de lado, zoom y botón principal según lo que falta
+// Botones de lado / número de foto (1..9), zoom y botón principal según lo que falta
 function refrescarEditor() {
   const l = ladoActual();
+  const esPol = editor.forma === "polaroid";
+  const etq = n => esPol ? `Foto ${n}` : `Lado ${n}`;
   const faltan = editor.lados.map((x, k) => x.img ? null : k).filter(k => k !== null);
   $("#lados").hidden = editor.lados.length < 2;
   $("#lados").innerHTML = editor.lados.map((x, k) =>
-    `<button type="button" class="chip ${k === editor.actual ? "activo" : ""}" data-lado="${k}">Lado ${k + 1}${x.img ? " ✓" : ""}</button>`).join("");
+    `<button type="button" class="chip ${k === editor.actual ? "activo" : ""}" data-lado="${k}">${esPol ? `#${k + 1}` : `Lado ${k + 1}`}${x.img ? " ✓" : ""}</button>`).join("");
   $("#zoom").value = l.zoom;
   $("#zoom").disabled = !l.img;
   $("#inputFoto").value = "";
-  $("#elegirFoto").textContent = l.img ? "Cambiar foto" : editor.lados.length > 1 ? `Elegir foto del lado ${editor.actual + 1}` : "Elegir foto";
+  $("#inputFoto").multiple = esPol;
+  $("#elegirFoto").textContent = l.img
+    ? `Cambiar ${etq(editor.actual + 1).toLowerCase()}`
+    : esPol
+      ? (faltan.length > 1 ? `Elegir foto #${editor.actual + 1} (o selecciona las ${faltan.length} juntas)` : `Elegir foto #${editor.actual + 1}`)
+      : editor.lados.length > 1 ? `Elegir foto del lado ${editor.actual + 1}` : "Elegir foto";
   const b = $("#confirmarFoto");
   if (!faltan.length) { b.disabled = false; b.textContent = "Agregar al carrito"; }
-  else if (l.img) { b.disabled = false; b.textContent = `Seguir con el lado ${faltan[0] + 1}`; b.dataset.ir = faltan[0]; }
+  else if (l.img) { b.disabled = false; b.textContent = `Seguir con ${etq(faltan[0] + 1).toLowerCase()}`; b.dataset.ir = faltan[0]; }
   else { b.disabled = true; b.textContent = "Agregar al carrito"; }
   dibujar(ctx, true);
 }
@@ -923,16 +1006,52 @@ $("#lados").addEventListener("click", e => {
   refrescarEditor();
 });
 
-$("#inputFoto").addEventListener("change", e => {
-  const archivo = e.target.files[0];
-  if (!archivo) return;
-  const img = new Image();
-  img.onload = () => {
+function cargarImagenArchivo(archivo) {
+  return new Promise((ok, mal) => {
+    const img = new Image();
+    img.onload = () => ok(img);
+    img.onerror = mal;
+    img.src = URL.createObjectURL(archivo);
+  });
+}
+
+$("#inputFoto").addEventListener("change", async e => {
+  const archivos = [...e.target.files];
+  if (!archivos.length) return;
+
+  // Si es Polaroids (9 fotos) y la clienta seleccionó varias fotos a la vez, las llena en orden del 1 al 9
+  if (editor.forma === "polaroid" && archivos.length > 1) {
+    // Empezamos desde la casilla actual y luego llenamos las siguientes vacías en orden 1..9
+    const indicesDestino = [
+      editor.actual,
+      ...editor.lados.map((x, k) => k !== editor.actual && !x.img ? k : null).filter(k => k !== null),
+      ...editor.lados.map((x, k) => k !== editor.actual && x.img ? k : null).filter(k => k !== null),
+    ].slice(0, archivos.length);
+
+    let cargadas = 0;
+    for (let i = 0; i < indicesDestino.length; i++) {
+      try {
+        const img = await cargarImagenArchivo(archivos[i]);
+        Object.assign(editor.lados[indicesDestino[i]], { img, zoom: 1, x: 0, y: 0 });
+        cargadas++;
+      } catch {}
+    }
+    if (cargadas) {
+      aviso(`${cargadas} ${cargadas === 1 ? "foto cargada" : "fotos cargadas en orden"}`);
+      refrescarEditor();
+    } else {
+      aviso("No se pudieron abrir esas imágenes.");
+    }
+    return;
+  }
+
+  try {
+    const img = await cargarImagenArchivo(archivos[0]);
     Object.assign(ladoActual(), { img, zoom: 1, x: 0, y: 0 });
     refrescarEditor();
-  };
-  img.onerror = () => aviso("No se pudo abrir esa imagen. Prueba con otra foto.");
-  img.src = URL.createObjectURL(archivo);
+  } catch {
+    aviso("No se pudo abrir esa imagen. Prueba con otra foto.");
+  }
 });
 
 $("#zoom").addEventListener("input", e => { ladoActual().zoom = +e.target.value; limitar(); dibujar(ctx, true); });
@@ -952,6 +1071,70 @@ lienzo.addEventListener("pointermove", e => {
 });
 lienzo.addEventListener("pointerup", () => arrastre = null);
 lienzo.addEventListener("pointercancel", () => arrastre = null);
+
+// Genera 1 sola lámina 3x3 con las 9 fotos en orden del 1 al 9 con el formato Polaroid y líneas punteadas de corte
+function exportarPlantillaPolaroid9(lados) {
+  const cols = 3, filas = 3;
+  const cellW = 420, cellH = 510;   // proporción Polaroid exacta de la plantilla
+  const padOut = 24;
+  const hoja = document.createElement("canvas");
+  hoja.width = cols * cellW + padOut * 2;
+  hoja.height = filas * cellH + padOut * 2;
+  const c = hoja.getContext("2d");
+
+  c.fillStyle = "#ffffff";
+  c.fillRect(0, 0, hoja.width, hoja.height);
+
+  // Proporción de la ventana cuadrada interior respecto al marco Polaroid
+  const mX = 34, mY = 34, fW = cellW - mX * 2, fH = fW;
+
+  lados.forEach((lado, idx) => {
+    const col = idx % cols;
+    const fila = Math.floor(idx / cols);
+    const cx = padOut + col * cellW;
+    const cy = padOut + fila * cellH;
+    const fx = cx + mX;
+    const fy = cy + mY;
+
+    // Fondo blanco de la celda Polaroid
+    c.fillStyle = "#ffffff";
+    c.fillRect(cx, cy, cellW, cellH);
+
+    // Dibujar la foto encuadrada con el zoom y desplazamiento que eligió el cliente en el editor
+    if (lado.img) {
+      const escala = fW / POLAROID_FOTO.w;
+      const k = Math.max(fW / lado.img.width, fH / lado.img.height) * lado.zoom;
+      const w = lado.img.width * k, h = lado.img.height * k;
+      const px = fx + (fW - w) / 2 + lado.x * escala;
+      const py = fy + (fH - h) / 2 + lado.y * escala;
+
+      c.save();
+      c.beginPath();
+      c.rect(fx, fy, fW, fH);
+      c.clip();
+      c.drawImage(lado.img, px, py, w, h);
+      c.restore();
+    }
+
+    // Marco interior punteado (como en la plantilla 1-9)
+    c.save();
+    c.setLineDash([8, 6]);
+    c.lineWidth = 2;
+    c.strokeStyle = "#111111";
+    c.strokeRect(fx, fy, fW, fH);
+    c.restore();
+
+    // Marco exterior punteado de corte de cada Polaroid (1..9)
+    c.save();
+    c.setLineDash([10, 7]);
+    c.lineWidth = 3;
+    c.strokeStyle = "#000000";
+    c.strokeRect(cx, cy, cellW, cellH);
+    c.restore();
+  });
+
+  return hoja.toDataURL("image/jpeg", 0.88);
+}
 
 // Recorta cada lado: el corazón sale cuadrado con fondo transparente, el rectángulo sale con su tamaño exacto
 function exportarLado(lado) {
@@ -976,7 +1159,10 @@ $("#confirmarFoto").onclick = () => {
     editor.actual = +$("#confirmarFoto").dataset.ir;
     return refrescarEditor();
   }
-  agregar(editor.id, editor.lados.map(exportarLado));
+  const fotosExportadas = editor.forma === "polaroid"
+    ? [exportarPlantillaPolaroid9(editor.lados)]
+    : editor.lados.map(exportarLado);
+  agregar(editor.id, fotosExportadas);
   $("#modalFoto").hidden = true;
 };
 

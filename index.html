@@ -177,7 +177,7 @@
   </div>
 </div>
 
-<!-- Editor de foto del relicario -->
+<!-- Editor de foto del relicario / llavero / polaroids (9 fotos) -->
 <div class="modal" id="modalFoto" hidden>
   <div class="caja">
     <h3 id="tituloEditor">Personaliza tu pieza</h3>
@@ -185,7 +185,7 @@
     <div class="chips" id="lados" style="padding-top:0"></div>
     <canvas id="lienzo" width="600" height="600"></canvas>
     <label class="btn-sec" for="inputFoto" id="elegirFoto">Elegir foto</label>
-    <input type="file" id="inputFoto" accept="image/*" hidden>
+    <input type="file" id="inputFoto" accept="image/*" multiple hidden>
     <div class="fila"><span class="sub">Zoom</span><input type="range" id="zoom" min="1" max="3" step="0.01" value="1" disabled></div>
     <p class="sub">Arrastra la foto para moverla.</p>
     <div class="acciones">
@@ -409,6 +409,7 @@
         <option value="">No lleva fotos</option>
         <option value="corazon">1 foto en corazón (relicario)</option>
         <option value="llavero">2 fotos rectangulares, una por lado (llavero)</option>
+        <option value="polaroid9">9 fotos tipo Polaroid en orden 1 al 9 (Polaroids)</option>
       </select>
     </label>
     <div class="acciones">

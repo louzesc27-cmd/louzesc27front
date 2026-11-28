@@ -75,7 +75,7 @@ function recomprimir(src, lado, calidad) {
 async function fotosQueCaben(grupos) {   // una lista de fotos por cada producto con fotos
   const peso = gs => gs.flat().reduce((s, f) => s + f.length, 0);
   if (peso(grupos) <= MAX_PESO_FOTOS) return grupos;
-  for (const [lado, calidad] of [[600, 0.8], [480, 0.72], [360, 0.65]]) {
+  for (const [lado, calidad] of [[1100, 0.82], [900, 0.78], [720, 0.72], [540, 0.65]]) {
     const menores = await Promise.all(grupos.map(g => Promise.all(g.map(f => recomprimir(f, lado, calidad)))));
     if (peso(menores) <= MAX_PESO_FOTOS) return menores;
   }
@@ -683,6 +683,12 @@ function abrirPanel() {
   $("#modalPin").hidden = true;
   $("#pin").value = "";
   abrirCarrito(false);
+  // Al entrar al panel admin, forzar lectura fresca de Firebase para no pisar productos nuevos subidos desde otro teléfono
+  cargarProductosNube(true);
+  cargarZonasNube(true);
+  cargarTasasNube(true);
+  cargarCatalogosNube(true);
+  cargarTiendaNube(true);
   renderAdminProductos();
   renderAdminZonas();
   renderAdminPagos();
@@ -1017,4 +1023,3 @@ $("#sincronizarTasasNube")?.addEventListener("click", async () => {
     b.textContent = "☁️ Sincronizar tasas con Firebase";
   }
 });
-
