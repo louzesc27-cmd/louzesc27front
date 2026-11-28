@@ -782,8 +782,11 @@ function tarjetaPedido(p) {
     <ul>${itemsDe(p).map(i => {
       const fotos = Array.isArray(i.fotos) ? i.fotos.filter(fotoValida) : [];
       return `<li>${num(i.cant)} × ${txt(i.nombre)}: ${dinero(num(i.precio) * num(i.cant))}${fotos.length ? `
-        <div class="fotos-pedido">${fotos.map((src, k) => `<a href="${src}" download="pedido-${n}-foto-${++f}.jpg">
-          <img src="${src}" alt="Foto ${f}">${fotos.length > 1 ? `Lado ${k + 1}` : "Descargar"}</a>`).join("")}</div>` : ""}</li>`;
+        <div class="fotos-pedido">${fotos.map((src, k) => {
+          const numF = ++f;
+          return `<a href="${src}" data-descargar-pdf="${src}" data-nombre-pdf="pedido-${n}-foto-${numF}.pdf">
+          <img src="${src}" alt="Foto ${numF}">${fotos.length > 1 ? `Lado ${k + 1} (PDF)` : "Descargar PDF"}</a>`;
+        }).join("")}</div>` : ""}</li>`;
     }).join("")}</ul>
     ${p.fotosPendientes ? `<p class="detalle">Las fotos llegan por WhatsApp.</p>` : ""}
     <p class="total-pedido">Total: ${dinero(num(p.total))}${p.envioAconvenir ? " + delivery" : ""} · ${txt(p.pago?.metodo)}</p>
@@ -819,6 +822,14 @@ $("#listaPedidos").addEventListener("change", async e => {
 });
 
 $("#listaPedidos").addEventListener("click", async e => {
+  const linkPdf = e.target.closest("[data-descargar-pdf]");
+  if (linkPdf) {
+    e.preventDefault();
+    if (typeof descargarFotoComoPdf === "function") {
+      await descargarFotoComoPdf(linkPdf.dataset.descargarPdf, linkPdf.dataset.nombrePdf || "pedido-foto.pdf");
+    }
+    return;
+  }
   if (e.target.id === "reintentarPedidos") return escucharPedidos();
   const b = e.target.closest("[data-borrar]");
   if (!b) return;
@@ -1023,3 +1034,4 @@ $("#sincronizarTasasNube")?.addEventListener("click", async () => {
     b.textContent = "☁️ Sincronizar tasas con Firebase";
   }
 });
+

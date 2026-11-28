@@ -804,6 +804,114 @@ function archivoDesdeDataURL(dataURL, nombre) {
   return new File([bytes], nombre, { type: tipo });
 }
 
+// Convierte un DataURL JPEG (`data:image/jpeg;base64,...`) en un archivo PDF real listo para imprimir (sin librerías externas)
+function jpegDataUrlAPdfBlob(dataURL) {
+  return new Promise((ok, mal) => {
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const base64 = dataURL.split(",")[1];
+        const bin = atob(base64);
+        const jpegBytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) jpegBytes[i] = bin.charCodeAt(i);
+
+        const imgW = img.width || 1200;
+        const imgH = img.height || 1200;
+        // Página PDF proporcional (ancho Carta 612 pt o cuadrado según proporción de la imagen)
+        const pageW = 595;
+        const pageH = Math.round((imgH / imgW) * pageW);
+
+        const enc = s => new TextEncoder().encode(s);
+        const partes = [];
+        const offsets = [];
+        let longitud = 0;
+        const agregarBytes = b => { partes.push(b); longitud += b.byteLength; };
+        const agregarTexto = s => agregarBytes(enc(s));
+        const marcarObj = () => offsets.push(longitud);
+
+        agregarTexto("%PDF-1.4\n%\xFF\xFF\xFF\xFF\n");
+
+        // 1: Catalog
+        marcarObj();
+        agregarTexto("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+
+        // 2: Pages
+        marcarObj();
+        agregarTexto("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n");
+
+        // 3: Page
+        marcarObj();
+        agregarTexto(`3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW} ${pageH}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>\nendobj\n`);
+
+        // 4: Image XObject (DCTDecode = JPEG nativo)
+        marcarObj();
+        agregarTexto(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${imgW} /Height ${imgH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpegBytes.byteLength} >>\nstream\n`);
+        agregarBytes(jpegBytes);
+        agregarTexto("\nendstream\nendobj\n");
+
+        // 5: Content stream
+        const streamCmd = `q\n${pageW} 0 0 ${pageH} 0 0 cm\n/Im0 Do\nQ\n`;
+        const streamBytes = enc(streamCmd);
+        marcarObj();
+        agregarTexto(`5 0 obj\n<< /Length ${streamBytes.byteLength} >>\nstream\n`);
+        agregarBytes(streamBytes);
+        agregarTexto("endstream\nendobj\n");
+
+        // Tabla xref
+        const xrefPos = longitud;
+        let xref = `xref\n0 ${offsets.length + 1}\n0000000000 65535 f \n`;
+        for (const off of offsets) {
+          xref += String(off).padStart(10, "0") + " 00000 n \n";
+        }
+        xref += `trailer\n<< /Size ${offsets.length + 1} /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`;
+        agregarTexto(xref);
+
+        ok(new Blob(partes, { type: "application/pdf" }));
+      } catch (e) {
+        mal(e);
+      }
+    };
+    img.onerror = mal;
+    img.src = dataURL;
+  });
+}
+
+async function descargarFotoComoPdf(dataURL, nombreArchivo = "pedido-foto.pdf") {
+  try {
+    let url = dataURL;
+    // Si no está en JPEG (ej. PNG/WebP), lo pasamos a JPEG primero para incrustarlo en el PDF
+    if (!dataURL.startsWith("data:image/jpeg")) {
+      url = await new Promise(ok => {
+        const im = new Image();
+        im.onload = () => {
+          const c = document.createElement("canvas");
+          c.width = im.width; c.height = im.height;
+          const g = c.getContext("2d");
+          g.fillStyle = "#ffffff";
+          g.fillRect(0, 0, c.width, c.height);
+          g.drawImage(im, 0, 0);
+          ok(c.toDataURL("image/jpeg", 0.92));
+        };
+        im.src = dataURL;
+      });
+    }
+    const blobPdf = await jpegDataUrlAPdfBlob(url);
+    const nombrePdf = nombreArchivo.replace(/\.(jpg|jpeg|png|webp)$/i, "") + ".pdf";
+    const objUrl = URL.createObjectURL(blobPdf);
+    const a = document.createElement("a");
+    a.href = objUrl;
+    a.download = nombrePdf;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(objUrl), 15000);
+    aviso("PDF descargado");
+  } catch (e) {
+    console.error("Error al generar PDF:", e);
+    aviso("No se pudo generar el PDF");
+  }
+}
+
 const puedeCompartir = archivos => !!(navigator.canShare && navigator.canShare({ files: archivos }));
 
 // Abre el menú de compartir del teléfono (para elegir WhatsApp). Tiene que llamarse justo al tocar
@@ -1144,9 +1252,15 @@ $("#lados").addEventListener("click", e => {
   }
   const b = e.target.closest("[data-lado]");
   if (!b) return;
+  const idx = +b.dataset.lado;
+  const yaEstaba = !editor.vistaPrevia && editor.actual === idx;
   editor.vistaPrevia = false;
-  editor.actual = +b.dataset.lado;
+  editor.actual = idx;
   refrescarEditor();
+  // Si la casilla aún no tiene foto (o si vuelve a tocar el mismo número), abre directo el selector de imágenes
+  if (!editor.lados[idx].img || yaEstaba) {
+    $("#inputFoto").click();
+  }
 });
 
 $("#rotarFoto")?.addEventListener("click", () => {
@@ -1215,7 +1329,7 @@ $("#inputFoto").addEventListener("change", async e => {
 $("#zoom").addEventListener("input", e => { ladoActual().zoom = +e.target.value; limitar(); dibujar(ctx, true); });
 
 lienzo.addEventListener("pointerdown", e => {
-  // Si está en la vista previa 3x3 y toca una de las 9 casillas, abre esa casilla para editarla
+  // Si está en la vista previa 3x3 y toca una de las 9 casillas, abre esa casilla (y si está vacía abre para subir foto)
   if (editor.forma === "polaroid" && editor.vistaPrevia) {
     const rect = lienzo.getBoundingClientRect();
     const px = (e.clientX - rect.left) * (S / rect.width);
@@ -1225,13 +1339,19 @@ lienzo.addEventListener("pointerdown", e => {
     if (px >= startX && px <= startX + gridW && py >= startY && py <= startY + gridH) {
       const col = Math.min(2, Math.floor(((px - startX) / gridW) * 3));
       const fila = Math.min(2, Math.floor(((py - startY) / gridH) * 3));
-      editor.actual = fila * 3 + col;
+      const idx = fila * 3 + col;
+      editor.actual = idx;
       editor.vistaPrevia = false;
       refrescarEditor();
+      if (!editor.lados[idx].img) $("#inputFoto").click();
     }
     return;
   }
-  if (!ladoActual().img) return;
+  // Si toca el cuadro del lienzo (donde está el número grande 1..9) y aún no hay foto cargada, abre directo para subir las imágenes
+  if (!ladoActual().img) {
+    $("#inputFoto").click();
+    return;
+  }
   arrastre = { x: e.clientX, y: e.clientY };
   lienzo.setPointerCapture(e.pointerId);
 });
@@ -1514,7 +1634,10 @@ $("#verMisPedidos").onclick = () => $("#modalEnvio").hidden = true;
 
 // Productos e inventario
 function renderAdminProductos() {
-  $("#listaAdmin").innerHTML = datos.productos.map(p => `
+  const q = ($("#buscarAdminProd")?.value || "").trim().toLowerCase();
+  const filtrados = datos.productos.filter(p =>
+    !q || (p.nombre || "").toLowerCase().includes(q) || (p.categoria || "").toLowerCase().includes(q));
+  $("#listaAdmin").innerHTML = filtrados.map(p => `
     <div class="fila-admin">
       ${p.imagenes[0] ? `<img class="mini" src="${esc(p.imagenes[0])}" alt="">` : `<div class="mini"></div>`}
       <div class="item-info">
@@ -1527,8 +1650,10 @@ function renderAdminProductos() {
         <button data-stock="1" data-id="${p.id}" aria-label="Sumar stock">+</button>
       </div>
       <button class="quitar" data-editar="${p.id}">Editar</button>
-    </div>`).join("") || `<p class="vacio">Aún no hay productos. Crea el primero.</p>`;
+    </div>`).join("") || `<p class="vacio">${q ? "No hay productos que coincidan con tu búsqueda." : "Aún no hay productos. Crea el primero."}</p>`;
 }
+
+$("#buscarAdminProd")?.addEventListener("input", renderAdminProductos);
 
 $("#listaAdmin").addEventListener("click", e => {
   const b = e.target.closest("button");

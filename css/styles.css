@@ -122,6 +122,8 @@
   .caja h3 { font-family: "Marcellus", serif; font-weight: 400; font-size: 1.5rem; color: var(--oro); }
   .sub { color: var(--texto2); font-size: .88rem; }
   #lienzo { width: 100%; aspect-ratio: 1; border-radius: 14px; background: var(--hundido); touch-action: none; cursor: grab; }
+  #lados { flex-wrap: wrap; overflow-x: visible; }
+  #lados .chip { padding: 6px 11px; font-size: .82rem; }
   .fila { display: flex; gap: 10px; align-items: center; }
   .fila input[type=range] { flex: 1; accent-color: var(--oro); }
   .btn, .btn-sec { padding: 12px 16px; border-radius: 10px; font-weight: 700; text-align: center; cursor: pointer; }
