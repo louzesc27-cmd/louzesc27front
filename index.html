@@ -184,10 +184,14 @@
     <p class="sub" id="ayudaEditor"></p>
     <div class="chips" id="lados" style="padding-top:0"></div>
     <canvas id="lienzo" width="600" height="600"></canvas>
-    <label class="btn-sec" for="inputFoto" id="elegirFoto">Elegir foto</label>
+    <div class="acciones" id="accionesFotoEditor">
+      <label class="btn-sec" for="inputFoto" id="elegirFoto" style="grid-column: 1 / -1">Elegir foto</label>
+      <button type="button" class="btn-sec" id="rotarFoto" disabled>↻ Rotar 90°</button>
+      <button type="button" class="btn-sec" id="btnVistaPrevia9" hidden>👁️ Vista previa (1-9)</button>
+    </div>
     <input type="file" id="inputFoto" accept="image/*" multiple hidden>
-    <div class="fila"><span class="sub">Zoom</span><input type="range" id="zoom" min="1" max="3" step="0.01" value="1" disabled></div>
-    <p class="sub">Arrastra la foto para moverla.</p>
+    <div class="fila" id="filaZoomEditor"><span class="sub">Zoom</span><input type="range" id="zoom" min="1" max="3" step="0.01" value="1" disabled></div>
+    <p class="sub" id="notaArrastreEditor">Arrastra la foto para moverla o rótala si salió volteada.</p>
     <div class="acciones">
       <button class="btn-sec" id="cancelarFoto">Cancelar</button>
       <button class="btn" id="confirmarFoto" disabled>Agregar al carrito</button>
