@@ -403,6 +403,87 @@ async function guardarCatalogosNube(lista = datos.catalogos, notaCatalogos = dat
   return true;
 }
 
+// ---------- Datos de la Empresa / Tienda en la Nube (1 solo documento en Firestore con Caché Local) ----------
+// Guarda en un solo documento ('empresa/datos') todos los datos editables de la tienda:
+// nombre, whatsapp, instagram, tiktok, retiro, puntoRetiro, horarioRetiro (y también nosotros y pagos)
+const CLAVE_CACHE_TIENDA_TIEMPO = "louze-tienda-sync-time";
+
+// 1 Sola lectura por visitante (o 0 si está en caché local de 15 min):
+async function cargarTiendaNube(forzar = false) {
+  try {
+    const ahora = Date.now();
+    const ultimaLectura = +(localStorage.getItem(CLAVE_CACHE_TIENDA_TIEMPO) || 0);
+
+    if (!forzar && datos.tienda && (ahora - ultimaLectura < CACHE_CATALOGO_MS)) {
+      return datos.tienda;
+    }
+
+    const { F, db } = await nube();
+    const docRef = F.doc(db, "empresa", "datos");
+    const snap = await F.getDoc(docRef);
+    if (snap.exists()) {
+      const data = snap.data();
+      if (data) {
+        if (data.tienda && typeof data.tienda === "object") {
+          datos.tienda = { ...datos.tienda, ...data.tienda };
+        } else {
+          // Compatibilidad si los campos están en la raíz del documento
+          ["nombre", "whatsapp", "instagram", "tiktok", "retiro", "puntoRetiro", "horarioRetiro"].forEach(k => {
+            if (data[k] !== undefined) datos.tienda[k] = data[k];
+          });
+        }
+        if (Array.isArray(data.pagos) && data.pagos.length > 0) {
+          datos.pagos = data.pagos;
+        }
+        if (data.nosotros && typeof data.nosotros === "object") {
+          datos.nosotros = { ...datos.nosotros, ...data.nosotros };
+        }
+        localStorage.setItem(CLAVE_CACHE_TIENDA_TIEMPO, String(ahora));
+        guardarDatos();
+        if (typeof renderTodo === "function") renderTodo();
+        if ($("#panelAdmin") && !$("#panelAdmin").hidden) {
+          if (typeof llenarConfig === "function") llenarConfig();
+          if (typeof renderAdminPagos === "function") renderAdminPagos();
+          if (typeof renderAdminNosotros === "function") renderAdminNosotros();
+        }
+        return datos.tienda;
+      }
+    }
+  } catch (e) {
+    console.warn("Aviso: Usando datos de empresa locales (Firebase aún no conectado o sin conexión):", e);
+  }
+  return null;
+}
+
+// Guarda todos los datos de la empresa/tienda en 1 solo documento en Firestore ('empresa/datos')
+async function guardarTiendaNube(tienda = datos.tienda) {
+  const { F, db } = await nube();
+  const docData = {
+    nombre: tienda.nombre || "Louze",
+    whatsapp: tienda.whatsapp || "",
+    instagram: tienda.instagram || "",
+    tiktok: tienda.tiktok || "",
+    retiro: !!tienda.retiro,
+    puntoRetiro: tienda.puntoRetiro || "",
+    horarioRetiro: tienda.horarioRetiro || "",
+    tienda: {
+      nombre: tienda.nombre || "Louze",
+      whatsapp: tienda.whatsapp || "",
+      instagram: tienda.instagram || "",
+      tiktok: tienda.tiktok || "",
+      retiro: !!tienda.retiro,
+      puntoRetiro: tienda.puntoRetiro || "",
+      horarioRetiro: tienda.horarioRetiro || ""
+    },
+    pagos: datos.pagos || [],
+    nosotros: datos.nosotros || {},
+    actualizado: F.serverTimestamp()
+  };
+  await conTiempo(F.setDoc(F.doc(db, "empresa", "datos"), docData), 25000);
+  localStorage.setItem(CLAVE_CACHE_TIENDA_TIEMPO, String(Date.now()));
+  return true;
+}
+
 // Convierte un archivo (File/Blob) a DataURL base64 para enviarlo al backend
 function archivoADataURL(archivo) {
   return new Promise((ok, mal) => {
@@ -606,11 +687,15 @@ function abrirPanel() {
   $("#panelAdmin").hidden = false;
   document.body.style.overflow = "hidden";
   escucharPedidos();
-  // Si la colección OroyPlata aún no existe en Firestore, la crea automáticamente al abrir el panel
+  // Si las colecciones OroyPlata o empresa aún no existen en Firestore, las crea automáticamente al abrir el panel
   nube().then(async ({ F, db }) => {
-    const snap = await F.getDoc(F.doc(db, "OroyPlata", "catalogos"));
-    if (!snap.exists()) {
+    const snapCat = await F.getDoc(F.doc(db, "OroyPlata", "catalogos"));
+    if (!snapCat.exists()) {
       await guardarCatalogosNube(datos.catalogos, datos.notaCatalogos);
+    }
+    const snapEmp = await F.getDoc(F.doc(db, "empresa", "datos"));
+    if (!snapEmp.exists()) {
+      await guardarTiendaNube(datos.tienda);
     }
   }).catch(() => {});
 }
@@ -794,11 +879,39 @@ $("#cerrarSesion").onclick = async () => {
   aviso("Sesión cerrada en este teléfono");
 };
 
-// Cargar productos, zonas, tasas y catálogos de Oro y Plata desde Firebase en 1 sola lectura cada uno al iniciar la página
+// Cargar productos, zonas, tasas, catálogos de Oro y Plata y datos de la empresa desde Firebase en 1 sola lectura cada uno al iniciar la página
 cargarProductosNube();
 cargarZonasNube();
 cargarTasasNube();
 cargarCatalogosNube();
+cargarTiendaNube();
+
+// Botón en panel admin para sincronizar manualmente los datos de la empresa/tienda con Firebase
+$("#sincronizarTiendaNube")?.addEventListener("click", async () => {
+  const b = $("#sincronizarTiendaNube");
+  b.disabled = true;
+  b.textContent = "Sincronizando…";
+  aviso("Sincronizando datos de la empresa con Firebase…");
+  try {
+    const t = datos.tienda;
+    t.nombre = $("#cfgNombre").value.trim() || t.nombre;
+    t.whatsapp = normalizarWsp($("#cfgWsp").value) || t.whatsapp;
+    t.instagram = $("#cfgIg").value.trim();
+    t.tiktok = $("#cfgTk").value.trim();
+    t.retiro = $("#cfgRetiro").checked;
+    t.puntoRetiro = $("#cfgPunto").value.trim();
+    t.horarioRetiro = $("#cfgHorario").value.trim();
+    guardarDatos();
+    await guardarTiendaNube(t);
+    renderTodo();
+    aviso("¡Datos de la empresa sincronizados en Firebase (colección empresa)!");
+  } catch (e) {
+    aviso("Error al sincronizar empresa: " + (e.message || "revisa las reglas de 'empresa' en Firebase"));
+  } finally {
+    b.disabled = false;
+    b.textContent = "☁️ Sincronizar datos con Firebase";
+  }
+});
 
 // Botón en panel admin para sincronizar manualmente los catálogos de Oro y Plata con Firebase
 $("#sincronizarCatalogosNube")?.addEventListener("click", async () => {

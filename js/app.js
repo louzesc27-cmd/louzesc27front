@@ -1385,7 +1385,10 @@ $("#listaPagos").addEventListener("change", e => {
   else if (campo === "moneda") m.moneda = e.target.value;
   else if (campo === "referencia") m.referencia = e.target.value.trim();
   else m.datos = e.target.value.trim();
-  if (guardarDatos()) aviso("Método guardado");
+  if (guardarDatos()) {
+    aviso("Método guardado");
+    if (typeof guardarTiendaNube === "function") guardarTiendaNube(datos.tienda).catch(() => {});
+  }
 });
 
 $("#listaPagos").addEventListener("click", e => {
@@ -1394,12 +1397,14 @@ $("#listaPagos").addEventListener("click", e => {
   datos.pagos.splice(+b.dataset.borrar, 1);
   guardarDatos();
   renderAdminPagos();
+  if (typeof guardarTiendaNube === "function") guardarTiendaNube(datos.tienda).catch(() => {});
 });
 
 $("#nuevoPago").onclick = () => {
   datos.pagos.push({ nombre: "Nuevo método", moneda: "COP" });
   guardarDatos();
   renderAdminPagos();
+  if (typeof guardarTiendaNube === "function") guardarTiendaNube(datos.tienda).catch(() => {});
   $("#listaPagos").lastElementChild.querySelector("input").select();
 };
 
@@ -1424,7 +1429,10 @@ $("#tabNosotros").addEventListener("change", e => {
   if (el.dataset.nos) n[el.dataset.nos] = el.value.trim();
   else if (el.dataset.lista) n[el.dataset.lista][+el.dataset.i][el.dataset.campo] = el.value.trim();
   else return;
-  if (guardarDatos()) aviso("Guardado");
+  if (guardarDatos()) {
+    aviso("Guardado");
+    if (typeof guardarTiendaNube === "function") guardarTiendaNube(datos.tienda).catch(() => {});
+  }
 });
 
 $("#tabNosotros").addEventListener("click", e => {
@@ -1435,6 +1443,7 @@ $("#tabNosotros").addEventListener("click", e => {
     n[b.dataset.agregar].push({ titulo: b.dataset.agregar === "valores" ? "Nuevo valor" : "Nuevo perfil", texto: "" });
     guardarDatos();
     renderAdminNosotros();
+    if (typeof guardarTiendaNube === "function") guardarTiendaNube(datos.tienda).catch(() => {});
     const nuevas = document.querySelectorAll(`[data-lista="${b.dataset.agregar}"][data-campo="titulo"]`);
     nuevas[nuevas.length - 1].select();
   }
@@ -1443,6 +1452,7 @@ $("#tabNosotros").addEventListener("click", e => {
     guardarDatos();
     renderAdminNosotros();
     aviso("Borrado");
+    if (typeof guardarTiendaNube === "function") guardarTiendaNube(datos.tienda).catch(() => {});
   }
   if (b.id === "verNosotros") {
     $("#salirAdmin").click();
@@ -1600,7 +1610,13 @@ function llenarConfig() {
   $("#cfgHorario").value = t.horarioRetiro || "";
 }
 
-alEnviar($("#tabTienda"), () => {
+alEnviar($("#tabTienda"), async () => {
+  const boton = $("#tabTienda [type=submit]");
+  const textoOrig = boton ? boton.textContent : "Guardar cambios";
+  if (boton) {
+    boton.disabled = true;
+    boton.textContent = "Guardando en la nube…";
+  }
   const t = datos.tienda;
   t.nombre = $("#cfgNombre").value.trim();
   t.whatsapp = normalizarWsp($("#cfgWsp").value);
@@ -1609,8 +1625,24 @@ alEnviar($("#tabTienda"), () => {
   t.retiro = $("#cfgRetiro").checked;
   t.puntoRetiro = $("#cfgPunto").value.trim();
   t.horarioRetiro = $("#cfgHorario").value.trim();
-  if (guardarDatos()) aviso("Cambios guardados");
+  guardarDatos();
   llenarConfig();
+  renderTodo();
+  if (typeof guardarTiendaNube === "function") {
+    try {
+      await guardarTiendaNube(t);
+      aviso("¡Cambios de la tienda guardados y sincronizados en Firebase!");
+    } catch (e) {
+      console.warn("Error al guardar datos de empresa en Firebase:", e);
+      aviso("Guardado localmente. Revisa las reglas de 'empresa' en Firebase.");
+    }
+  } else {
+    aviso("Cambios guardados");
+  }
+  if (boton) {
+    boton.disabled = false;
+    boton.textContent = textoOrig;
+  }
 });
 
 
