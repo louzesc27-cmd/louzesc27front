@@ -1055,24 +1055,16 @@ function dibujarVistaPreviaPolaroid9(c) {
     }
 
     // Número pequeño en la parte inferior de cada Polaroid en la vista previa
-    c.fillStyle = "#560c18";
-    c.font = "700 13px Manrope, sans-serif";
+    c.fillStyle = "#888888";
+    c.font = "600 12px Manrope, sans-serif";
     c.textAlign = "center";
     c.fillText(`#${idx + 1}`, cx + cellW / 2, cy + cellH - 10);
 
-    // Línea punteada interior
-    c.save();
-    c.setLineDash([4, 3]);
-    c.lineWidth = 1.2;
-    c.strokeStyle = "#222222";
-    c.strokeRect(fx, fy, fW, fH);
-    c.restore();
-
-    // Línea punteada exterior de corte
+    // Línea punteada exterior de corte (gris clarito, sin borde interno)
     c.save();
     c.setLineDash([5, 4]);
-    c.lineWidth = 1.8;
-    c.strokeStyle = "#000000";
+    c.lineWidth = 1.4;
+    c.strokeStyle = "#cccccc";
     c.strokeRect(cx, cy, cellW, cellH);
     c.restore();
   });
@@ -1094,21 +1086,15 @@ function dibujar(c, guia, lado = ladoActual()) {
     if (guia) {
       c.save();
       c.setLineDash([8, 6]);
-      c.lineWidth = 2.5;
-      c.strokeStyle = "#111111";
+      c.lineWidth = 2;
+      c.strokeStyle = "#cccccc";
       c.strokeRect(m.x, m.y, m.w, m.h);
       c.restore();
     }
     if (!img) {
       c.fillStyle = "#f5f0eb";
       c.fillRect(f.x, f.y, f.w, f.h);
-      c.save();
-      c.setLineDash([7, 5]);
-      c.lineWidth = 2;
-      c.strokeStyle = "#222222";
-      c.strokeRect(f.x, f.y, f.w, f.h);
-      c.restore();
-      c.fillStyle = "#111111";
+      c.fillStyle = "#444444";
       c.font = "700 84px Manrope, sans-serif";
       c.textAlign = "center";
       c.textBaseline = "middle";
@@ -1125,12 +1111,6 @@ function dibujar(c, guia, lado = ladoActual()) {
     pintarImagenConRotacion(c, lado, f.x, f.y, f.w, f.h, 1);
     c.restore();
     if (guia) {
-      c.save();
-      c.setLineDash([7, 5]);
-      c.lineWidth = 2;
-      c.strokeStyle = "rgba(0,0,0,.65)";
-      c.strokeRect(f.x, f.y, f.w, f.h);
-      c.restore();
       c.fillStyle = "#560c18";
       c.font = "700 22px Manrope, sans-serif";
       c.textAlign = "center";
@@ -1394,7 +1374,7 @@ function exportarPlantillaPolaroid9(lados) {
     c.fillStyle = "#ffffff";
     c.fillRect(cx, cy, cellW, cellH);
 
-    // Dibujar la foto encuadrada con el zoom, desplazamiento y rotación que eligió el cliente en el editor
+    // Dibujar la foto encuadrada con el zoom, desplazamiento y rotación que eligió el cliente en el editor (sin borde interno)
     if (lado.img) {
       c.save();
       c.beginPath();
@@ -1404,19 +1384,11 @@ function exportarPlantillaPolaroid9(lados) {
       c.restore();
     }
 
-    // Marco interior punteado (como en la plantilla 1-9)
+    // Marco exterior punteado de corte de cada Polaroid (1..9) en gris clarito
     c.save();
     c.setLineDash([8, 6]);
     c.lineWidth = 2;
-    c.strokeStyle = "#111111";
-    c.strokeRect(fx, fy, fW, fH);
-    c.restore();
-
-    // Marco exterior punteado de corte de cada Polaroid (1..9)
-    c.save();
-    c.setLineDash([10, 7]);
-    c.lineWidth = 3;
-    c.strokeStyle = "#000000";
+    c.strokeStyle = "#cccccc";
     c.strokeRect(cx, cy, cellW, cellH);
     c.restore();
   });
