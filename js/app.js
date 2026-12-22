@@ -414,7 +414,7 @@ $("#cerrarVer").onclick = () => $("#modalVer").hidden = true;
 $("#modalVer").addEventListener("click", e => { if (e.target.id === "modalVer") $("#modalVer").hidden = true; });
 $("#verAgregar").onclick = () => {
   $("#modalVer").hidden = true;
-  tipoDe(prod(verId)) ? abrirEditor(verId) : agregar(verId, null, varianteElegida);
+  tipoDe(prod(verId)) ? abrirEditor(verId, varianteElegida) : agregar(verId, null, varianteElegida);
 };
 
 // ---------- Carrito ----------
@@ -1238,9 +1238,11 @@ function refrescarEditor() {
   dibujar(ctx, true);
 }
 
-function abrirEditor(id) {
+function abrirEditor(id, variante = "") {
   const p = prod(id), tipo = tipoDe(p);
+  const vars = Array.isArray(p.variantes) ? p.variantes.filter(Boolean) : [];
   editor = { id, forma: tipo.forma, actual: 0, vistaPrevia: false,
+             variante: String(variante || vars[0] || "").trim(),
              lados: Array.from({ length: tipo.lados }, () => ({ img: null, zoom: 1, x: 0, y: 0, rot: 0 })) };
   $("#tituloEditor").textContent = p.nombre;
   $("#ayudaEditor").textContent = tipo.ayuda;
@@ -1452,7 +1454,7 @@ $("#confirmarFoto").onclick = () => {
   const fotosExportadas = editor.forma === "polaroid"
     ? [exportarPlantillaPolaroid9(editor.lados)]
     : editor.lados.map(exportarLado);
-  agregar(editor.id, fotosExportadas);
+  agregar(editor.id, fotosExportadas, editor.variante || "");
   $("#modalFoto").hidden = true;
 };
 
@@ -1463,8 +1465,8 @@ $("#catalogo").addEventListener("click", e => {
   const b = e.target.closest("[data-add]");
   if (!b) return;
   const p = prod(+b.dataset.add);
-  if (tipoDe(p)) return abrirEditor(p.id);
   if (Array.isArray(p.variantes) && p.variantes.length) return abrirVer(p.id);
+  if (tipoDe(p)) return abrirEditor(p.id);
   agregar(p.id);
 });
 
@@ -1745,7 +1747,7 @@ alEnviar($("#formProducto"), async () => {
   botonGuardar.textContent = "Guardando en la nube…";
 
   try {
-    const idProd = editando || (Math.max(0, ...datos.productos.map(p => p.id)) + 1);
+    const idProd = editando || Math.max(Date.now(), ...datos.productos.map(p => (Number(p.id) || 0) + 1));
     const fotosFinales = [];
 
     // Subir a Firebase Storage cualquier foto nueva (que esté en Base64)

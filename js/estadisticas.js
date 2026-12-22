@@ -98,7 +98,8 @@ async function registrarVisitaAnonima() {
     } catch {}
 
     // 3. Incrementar contador agregado en Firestore (visitas/resumen) sin almacenar ningún dato personal ni IP
-    const { F, db } = await nube();
+    const { Au, F, auth, db } = await nube();
+    if (!auth.currentUser) await conTiempo(Au.signInAnonymously(auth), 15000);
     const ref = F.doc(db, "visitas", "resumen");
     const cambio = {
       dias: {
@@ -177,7 +178,10 @@ function calcularEstadisticas(pedidos, periodo) {
     return ms >= rango.desde && ms <= rango.hasta;
   });
 
-  const validos = enRango.filter(p => claveEstado(p) !== "cancelado");
+  const ESTADOS_COBRADOS = new Set(["pagado", "camino", "entregado"]);
+  const validos = enRango.filter(p => ESTADOS_COBRADOS.has(claveEstado(p)));
+  const pendientesCobro = enRango.filter(p => !ESTADOS_COBRADOS.has(claveEstado(p)) && claveEstado(p) !== "cancelado");
+  const pendientesCobroCop = pendientesCobro.reduce((s, p) => s + (Number(p.total) || 0), 0);
   const cancelados = enRango.filter(p => claveEstado(p) === "cancelado");
 
   let ventasCop = 0;
@@ -263,6 +267,8 @@ function calcularEstadisticas(pedidos, periodo) {
     rango,
     pedidosTotal: enRango.length,
     pedidosValidos: validos.length,
+    pedidosPendientesCobro: pendientesCobro.length,
+    pendientesCobroCop,
     pedidosCancelados: cancelados.length,
     ventasCop,
     subtotalCop,
@@ -330,8 +336,12 @@ async function sincronizarDestacadosDesdePedidos(pedidos = pedidosDuena, forzar 
   if (typeof renderRielesInicio === "function") renderRielesInicio();
 
   try {
-    if (typeof guardarTiendaNube === "function") {
-      await guardarTiendaNube(datos.tienda);
+    const { F, auth, db } = await nube();
+    if (auth.currentUser?.email === CORREO_DUENA) {
+      await conTiempo(F.setDoc(F.doc(db, "empresa", "datos"), {
+        estadisticasPublicas,
+        actualizado: F.serverTimestamp(),
+      }, { merge: true }), 15000);
     }
   } catch (e) {
     console.warn("No se pudo sincronizar estadísticas públicas en empresa/datos:", e);
@@ -358,12 +368,22 @@ function renderEstadisticas() {
     <div class="stats-aviso-reglas">
       <strong>Permisos pendientes en Firebase Console</strong>
       <p class="sub">Para que el contador de visitas global y el correlativo automático de facturas funcionen desde cualquier teléfono, agrega estas reglas en Firestore Rules:</p>
-      <pre class="reglas-codigo" id="snippetReglasFirestore">match /visitas/{doc} {
-  allow read: if request.auth != null && request.auth.token.email == "louzesc27@gmail.com";
-  allow create, update: if true;
+      <pre class="reglas-codigo" id="snippetReglasFirestore">match /visitas/resumen {
+  allow read: if request.auth != null &amp;&amp; request.auth.token.email == "louzesc27@gmail.com";
+  allow create, update: if request.auth != null &amp;&amp; request.resource.data.dias is map;
+  allow delete: if false;
 }
-match /contabilidad/{doc} {
-  allow read, write: if request.auth != null;
+match /contabilidad/correlativo {
+  allow read: if request.auth != null;
+  allow create: if request.auth != null &amp;&amp; request.resource.data.ultimo == 1;
+  allow update: if request.auth != null &amp;&amp; (
+    (request.resource.data.ultimo == resource.data.ultimo + 1 &amp;&amp; request.resource.data.keys().hasOnly(['ultimo', 'actualizado']))
+    || request.auth.token.email == "louzesc27@gmail.com"
+  );
+  allow delete: if false;
+}
+match /contabilidad/costos {
+  allow read, write: if request.auth != null &amp;&amp; request.auth.token.email == "louzesc27@gmail.com";
 }</pre>
       <button type="button" class="btn-sec" id="copiarReglasFirestore">Copiar reglas</button>
     </div>` : "";
@@ -375,9 +395,9 @@ match /contabilidad/{doc} {
 
     <div class="stats-kpis">
       <div class="kpi-card kpi-oro">
-        <small>Ventas (${esc(st.rango.etiqueta)})</small>
+        <small>Caja cobrada (${esc(st.rango.etiqueta)})</small>
         <strong>${dinero(st.ventasCop)}</strong>
-        <span>${st.pedidosValidos} ${st.pedidosValidos === 1 ? "pedido válido" : "pedidos válidos"}${st.pedidosCancelados ? ` · ${st.pedidosCancelados} cancel.` : ""}</span>
+        <span>${st.pedidosValidos} ${st.pedidosValidos === 1 ? "pedido cobrado" : "pedidos cobrados"}${st.pedidosPendientesCobro ? ` · ${st.pedidosPendientesCobro} por cobrar (${dinero(st.pendientesCobroCop)})` : ""}${st.pedidosCancelados ? ` · ${st.pedidosCancelados} cancel.` : ""}</span>
       </div>
       <div class="kpi-card">
         <small>Ticket promedio</small>
@@ -510,7 +530,12 @@ function exportarCierreCsv() {
       itemsDe(p).map(i => `${num(i.cant)}x ${i.nombre}${i.variante ? ` (${i.variante})` : ""}`).join(" | "),
     ]),
   ];
-  const csv = "\uFEFF" + filas.map(f => f.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+  const celdaCsv = v => {
+    const s = String(v ?? "");
+    const seguro = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+    return `"${seguro.replace(/"/g, '""')}"`;
+  };
+  const csv = "\uFEFF" + filas.map(f => f.map(celdaCsv).join(",")).join("\n");
   const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
@@ -658,10 +683,21 @@ async function numerarPedidosHistoricos() {
   if (!sinNum.length) return aviso("Todos los pedidos ya tienen número de factura.");
 
   const maxExistente = Math.max(0, ...(pedidosDuena || []).map(p => Number(p.facturaNumero) || 0));
-  let actual = maxExistente;
   aviso(`Numerando ${sinNum.length} pedidos…`);
   try {
     const { F, db } = await nube();
+    const refCorr = F.doc(db, "contabilidad", "correlativo");
+    // Reservar atómicamente el bloque completo de correlativos para evitar duplicados con compras en curso
+    const inicio = await conTiempo(F.runTransaction(db, async tx => {
+      const snap = await tx.get(refCorr);
+      const actualDoc = snap.exists() && Number.isFinite(+snap.data().ultimo) ? +snap.data().ultimo : 0;
+      const base = Math.max(actualDoc, maxExistente);
+      const nuevoUltimo = base + sinNum.length;
+      tx.set(refCorr, { ultimo: nuevoUltimo, actualizado: F.serverTimestamp() }, { merge: true });
+      return base + 1;
+    }), 15000);
+
+    let actual = inicio - 1;
     for (const p of sinNum) {
       actual += 1;
       const fac = formatearNumeroFactura(actual);
@@ -670,12 +706,6 @@ async function numerarPedidosHistoricos() {
         factura: fac,
       }), 15000);
     }
-    try {
-      await conTiempo(F.setDoc(F.doc(db, "contabilidad", "correlativo"), {
-        ultimo: actual,
-        actualizado: F.serverTimestamp(),
-      }, { merge: true }), 15000);
-    } catch {}
     aviso(`¡Listo! Se asignaron facturas hasta ${formatearNumeroFactura(actual)}.`);
   } catch (e) {
     console.error("Error numerando histórico:", e);

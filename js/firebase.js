@@ -102,30 +102,73 @@ async function obtenerSiguienteFactura(F, db) {
   }
 }
 
-// Ajusta el stock de los productos de un pedido (delta = -1 para descontar, +1 para devolver)
+// Ajusta el stock de los productos de un pedido en transacción atómica sobre catalogo/productos
+// (signo = -1 para descontar, +1 para devolver). Devuelve { ok, ajustes } con las unidades realmente descontadas/repuestas.
 async function ajustarStockPorItems(items, signo = -1) {
-  if (!Array.isArray(items) || !items.length || !Array.isArray(datos?.productos)) return false;
-  let cambio = false;
-  items.forEach(it => {
-    const p = (it.id != null ? datos.productos.find(x => String(x.id) === String(it.id)) : null)
-      || datos.productos.find(x => String(x.nombre || "").toLowerCase().trim() === String(it.nombre || "").toLowerCase().trim());
-    if (!p) return;
-    const cant = Math.max(1, Number(it.cant) || 1);
-    p.stock = Math.max(0, (Number(p.stock) || 0) + signo * cant);
-    cambio = true;
-  });
-  if (!cambio) return false;
-  guardarDatos();
-  if (typeof renderCatalogo === "function") renderCatalogo();
-  if (typeof renderRielesInicio === "function") renderRielesInicio();
-  if (typeof renderAdminProductos === "function" && $("#panelAdmin") && !$("#panelAdmin").hidden) {
-    renderAdminProductos();
-  }
+  if (!Array.isArray(items) || !items.length) return { ok: false, ajustes: [] };
+  const norm = s => String(s || "").toLowerCase().trim();
+  const buscarEnLista = (lista, it) => {
+    const nomIt = norm(it.nombre);
+    if (it.id != null) {
+      const porId = lista.find(x => String(x.id) === String(it.id));
+      if (porId && (!nomIt || norm(porId.nombre) === nomIt)) return porId;
+    }
+    return nomIt ? lista.find(x => norm(x.nombre) === nomIt) : null;
+  };
+
   try {
-    await guardarProductosNube(datos.productos);
-    return true;
+    const { F, db } = await nube();
+    const docRef = F.doc(db, "catalogo", "productos");
+    let listaFinal = null;
+    const ajustes = [];
+
+    const aplicado = await conTiempo(F.runTransaction(db, async tx => {
+      const snap = await tx.get(docRef);
+      if (!snap.exists() || !Array.isArray(snap.data()?.lista)) return false;
+      const lista = snap.data().lista.map(p => ({ ...p }));
+      let cambio = false;
+      ajustes.length = 0;
+
+      items.forEach(it => {
+        const p = buscarEnLista(lista, it);
+        if (!p) return;
+        const cant = Math.max(0, Math.floor(Number(it.cant) || 0));
+        if (cant <= 0) return;
+        const actual = Math.max(0, Number(p.stock) || 0);
+        if (signo < 0) {
+          const descontado = Math.min(actual, cant);
+          if (descontado <= 0) return;
+          p.stock = actual - descontado;
+          ajustes.push({ id: p.id, nombre: p.nombre, cant: descontado });
+          cambio = true;
+        } else {
+          p.stock = actual + cant;
+          ajustes.push({ id: p.id, nombre: p.nombre, cant });
+          cambio = true;
+        }
+      });
+
+      if (!cambio) return false;
+      tx.set(docRef, { lista, actualizado: F.serverTimestamp() }, { merge: true });
+      listaFinal = lista;
+      return true;
+    }), 20000);
+
+    if (aplicado && Array.isArray(listaFinal)) {
+      const costosPrevios = new Map((datos.productos || []).map(p => [String(p.id), p.costo]));
+      datos.productos = listaFinal.map(p => (costosPrevios.get(String(p.id)) > 0 ? { ...p, costo: costosPrevios.get(String(p.id)) } : p));
+      localStorage.setItem(CLAVE_CACHE_TIEMPO, String(Date.now()));
+      guardarDatos();
+      if (typeof renderCatalogo === "function") renderCatalogo();
+      if (typeof renderRielesInicio === "function") renderRielesInicio();
+      if (typeof renderAdminProductos === "function" && $("#panelAdmin") && !$("#panelAdmin").hidden) {
+        renderAdminProductos();
+      }
+      return { ok: true, ajustes };
+    }
+    return { ok: false, ajustes: [] };
   } catch {
-    return false;
+    return { ok: false, ajustes: [] };
   }
 }
 
@@ -164,7 +207,6 @@ async function registrarPedido() {
       ...(l.variante ? { variante: l.variante } : {}),
       cant: l.cant,
       precio: p.precio,
-      ...(Number(p.costo) > 0 ? { costo: Number(p.costo) } : {}),
       fotos: l.fotos && fotosGuardadas ? fotos[k++] : [],
     };
   });
@@ -199,9 +241,10 @@ async function registrarPedido() {
 
   // Intentar descontar stock automáticamente (si las reglas permiten escritura o si es la dueña)
   const stockSync = await ajustarStockPorItems(itemsPedido, -1);
-  if (stockSync) {
+  if (stockSync.ok && stockSync.ajustes.length) {
     pedido.stockDescontado = true;
-    try { await F.updateDoc(ref, { stockDescontado: true }); } catch {}
+    pedido.stockDescontadoDetalle = stockSync.ajustes;
+    try { await F.updateDoc(ref, { stockDescontado: true, stockDescontadoDetalle: stockSync.ajustes }); } catch {}
   }
 
   return { numero, factura: factura || numero, fotosGuardadas, mensaje: pedido.mensaje, pedido: { id: ref.id, creadoMs: Date.now(), ...pedido } };
@@ -328,16 +371,62 @@ async function cargarProductosNube(forzar = false) {
   return null;
 }
 
-// Guarda la lista completa de productos en el documento maestro 'catalogo/productos'
+// Guarda la lista completa de productos en el documento maestro 'catalogo/productos' (sin exponer costos internos)
+// Los costos internos se guardan por separado en 'contabilidad/costos' (solo accesible para la dueña).
 async function guardarProductosNube(lista = datos.productos) {
-  const { F, db } = await nube();
+  const { F, auth, db } = await nube();
   const docRef = F.doc(db, "catalogo", "productos");
+  const listaPublica = (lista || []).map(({ costo, ...pub }) => pub);
   await conTiempo(F.setDoc(docRef, {
-    lista: lista,
+    lista: listaPublica,
     actualizado: F.serverTimestamp()
   }), 25000);
   localStorage.setItem(CLAVE_CACHE_TIEMPO, String(Date.now()));
+
+  if (auth.currentUser?.email === CORREO_DUENA) {
+    const mapa = {};
+    (lista || []).forEach(p => {
+      if (Number(p.costo) > 0) mapa[String(p.id)] = Number(p.costo);
+    });
+    try {
+      await conTiempo(F.setDoc(F.doc(db, "contabilidad", "costos"), {
+        mapa,
+        actualizado: F.serverTimestamp()
+      }, { merge: true }), 15000);
+    } catch (e) {
+      if (String(e?.code || "").includes("permission") && typeof contabilidadPermisoFaltante !== "undefined") {
+        contabilidadPermisoFaltante = true;
+      }
+    }
+  }
   return true;
+}
+
+// Carga los costos internos de productos desde 'contabilidad/costos' (solo en sesión de la dueña)
+async function cargarCostosNube() {
+  try {
+    const { F, auth, db } = await nube();
+    if (auth.currentUser?.email !== CORREO_DUENA) return null;
+    const snap = await conTiempo(F.getDoc(F.doc(db, "contabilidad", "costos")), 12000);
+    if (snap.exists() && snap.data()?.mapa) {
+      const mapa = snap.data().mapa;
+      (datos.productos || []).forEach(p => {
+        const c = Number(mapa[String(p.id)]);
+        if (Number.isFinite(c) && c > 0) p.costo = c;
+      });
+      guardarDatos();
+      if (typeof renderAdminProductos === "function" && $("#panelAdmin") && !$("#panelAdmin").hidden) {
+        renderAdminProductos();
+      }
+      if (typeof renderEstadisticas === "function") renderEstadisticas();
+      return mapa;
+    }
+  } catch (e) {
+    if (String(e?.code || "").includes("permission") && typeof contabilidadPermisoFaltante !== "undefined") {
+      contabilidadPermisoFaltante = true;
+    }
+  }
+  return null;
 }
 
 // ---------- Zonas de Delivery en la Nube (1 sola lectura en Firestore con Caché Local) ----------
@@ -791,7 +880,7 @@ function abrirPanel() {
   $("#pin").value = "";
   abrirCarrito(false);
   // Al entrar al panel admin, forzar lectura fresca de Firebase para no pisar productos nuevos subidos desde otro teléfono
-  cargarProductosNube(true);
+  cargarProductosNube(true).then(() => cargarCostosNube());
   cargarZonasNube(true);
   cargarTasasNube(true);
   cargarCatalogosNube(true);
@@ -933,18 +1022,29 @@ $("#listaPedidos").addEventListener("change", async e => {
   try {
     const { F, db } = await nube();
     let nuevoStockDescontado = pedidoObj?.stockDescontado;
-    // Control automático de stock: descontar al confirmar/pagar si no se descontó, y devolver si se cancela
+    let nuevoStockDetalle = pedidoObj?.stockDescontadoDetalle;
+    // Control automático de stock: descontar al confirmar/pagar si no se descontó, y devolver solo las unidades descontadas si se cancela
     if (pedidoObj) {
       if (nuevoEstado === "cancelado" && pedidoObj.stockDescontado) {
-        await ajustarStockPorItems(itemsDe(pedidoObj), +1);
-        nuevoStockDescontado = false;
+        const aDevolver = Array.isArray(pedidoObj.stockDescontadoDetalle) && pedidoObj.stockDescontadoDetalle.length
+          ? pedidoObj.stockDescontadoDetalle
+          : itemsDe(pedidoObj);
+        const res = await ajustarStockPorItems(aDevolver, +1);
+        if (res.ok) {
+          nuevoStockDescontado = false;
+          nuevoStockDetalle = [];
+        }
       } else if (["confirmado", "pagado", "camino", "entregado"].includes(nuevoEstado) && !pedidoObj.stockDescontado) {
-        await ajustarStockPorItems(itemsDe(pedidoObj), -1);
-        nuevoStockDescontado = true;
+        const res = await ajustarStockPorItems(itemsDe(pedidoObj), -1);
+        if (res.ok && res.ajustes.length) {
+          nuevoStockDescontado = true;
+          nuevoStockDetalle = res.ajustes;
+        }
       }
     }
     const patch = { estado: nuevoEstado, actualizado: F.serverTimestamp() };
     if (typeof nuevoStockDescontado === "boolean") patch.stockDescontado = nuevoStockDescontado;
+    if (Array.isArray(nuevoStockDetalle)) patch.stockDescontadoDetalle = nuevoStockDetalle;
     await conTiempo(F.updateDoc(F.doc(db, "pedidos", s.dataset.estado), patch), 20000);
     aviso(`Pedido marcado como ${s.options[s.selectedIndex].text.toLowerCase()}`);
   } catch (err) {
