@@ -82,28 +82,101 @@ async function fotosQueCaben(grupos) {   // una lista de fotos por cada producto
   return null;
 }
 
-// Guarda el pedido del carrito y arma el mensaje de WhatsApp ya con su número
+// Obtiene el siguiente número correlativo de factura en Firestore (FAC-0001, FAC-0002…)
+async function obtenerSiguienteFactura(F, db) {
+  try {
+    const refCorr = F.doc(db, "contabilidad", "correlativo");
+    const siguiente = await conTiempo(F.runTransaction(db, async tx => {
+      const snap = await tx.get(refCorr);
+      const actual = snap.exists() && Number.isFinite(+snap.data().ultimo) ? +snap.data().ultimo : 0;
+      const nuevo = actual + 1;
+      tx.set(refCorr, { ultimo: nuevo, actualizado: F.serverTimestamp() }, { merge: true });
+      return nuevo;
+    }), 12000);
+    return siguiente;
+  } catch (e) {
+    if (String(e?.code || "").includes("permission") && typeof contabilidadPermisoFaltante !== "undefined") {
+      contabilidadPermisoFaltante = true;
+    }
+    return null;
+  }
+}
+
+// Ajusta el stock de los productos de un pedido (delta = -1 para descontar, +1 para devolver)
+async function ajustarStockPorItems(items, signo = -1) {
+  if (!Array.isArray(items) || !items.length || !Array.isArray(datos?.productos)) return false;
+  let cambio = false;
+  items.forEach(it => {
+    const p = (it.id != null ? datos.productos.find(x => String(x.id) === String(it.id)) : null)
+      || datos.productos.find(x => String(x.nombre || "").toLowerCase().trim() === String(it.nombre || "").toLowerCase().trim());
+    if (!p) return;
+    const cant = Math.max(1, Number(it.cant) || 1);
+    p.stock = Math.max(0, (Number(p.stock) || 0) + signo * cant);
+    cambio = true;
+  });
+  if (!cambio) return false;
+  guardarDatos();
+  if (typeof renderCatalogo === "function") renderCatalogo();
+  if (typeof renderRielesInicio === "function") renderRielesInicio();
+  if (typeof renderAdminProductos === "function" && $("#panelAdmin") && !$("#panelAdmin").hidden) {
+    renderAdminProductos();
+  }
+  try {
+    await guardarProductosNube(datos.productos);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// Guarda el pedido del carrito y arma el mensaje de WhatsApp ya con su número y factura correlativa
 async function registrarPedido() {
   const { Au, F, auth, db } = await nube();
   if (!auth.currentUser) await conTiempo(Au.signInAnonymously(auth), 20000);   // la clienta no necesita cuenta
   const ref = F.doc(F.collection(db, "pedidos"));
-  const numero = ref.id.slice(0, 6).toUpperCase();
+  const facturaNumero = await obtenerSiguienteFactura(F, db);
+  const factura = facturaNumero && typeof formatearNumeroFactura === "function"
+    ? formatearNumeroFactura(facturaNumero)
+    : null;
+  const numero = factura || ref.id.slice(0, 6).toUpperCase();
   const conFotos = carrito.filter(l => l.fotos);
   const fotos = conFotos.length ? await fotosQueCaben(conFotos.map(l => l.fotos)) : [];
   const fotosGuardadas = conFotos.length > 0 && !!fotos;
   const { subtotal, zona, total } = totales();
   const pago = pagoElegido();
+  const tasaAplicada = pago.moneda === "USD" ? (datos.tasas?.usd || 0) : pago.moneda === "Bs" ? (datos.tasas?.bs || 0) : 1;
+  const montoConvertido = pago.moneda === "COP"
+    ? total
+    : tasaAplicada > 0 ? +(total / tasaAplicada).toFixed(2) : 0;
+  const montoConvertidoTexto = pago.moneda !== "COP" && typeof convertir === "function" ? (convertir(total, pago.moneda) || "") : "";
+  const tasaTexto = pago.moneda === "USD" && tasaAplicada > 0
+    ? `1 USD = ${tasaAplicada.toLocaleString("es-CO")} COP`
+    : pago.moneda === "Bs" && tasaAplicada > 0
+      ? `${tasaAplicada} COP/Bs`
+      : "";
+
   let k = 0;
+  const itemsPedido = carrito.map(l => {
+    const p = prod(l.id);
+    return {
+      id: p.id,
+      nombre: p.nombre,
+      ...(l.variante ? { variante: l.variante } : {}),
+      cant: l.cant,
+      precio: p.precio,
+      ...(Number(p.costo) > 0 ? { costo: Number(p.costo) } : {}),
+      fotos: l.fotos && fotosGuardadas ? fotos[k++] : [],
+    };
+  });
+
   const pedido = {
     numero,
+    ...(facturaNumero ? { facturaNumero, factura } : {}),
     uid: auth.currentUser.uid,
     estado: "nuevo",
     creado: F.serverTimestamp(),
     cliente: { nombre: $("#nombre").value.trim(), telefono: $("#telefono").value.trim() },
-    items: carrito.map(l => {
-      const p = prod(l.id);
-      return { nombre: p.nombre, cant: l.cant, precio: p.precio, fotos: l.fotos && fotosGuardadas ? fotos[k++] : [] };
-    }),
+    items: itemsPedido,
     subtotal,
     total,
     envioAconvenir: zona.precio === null,
@@ -112,12 +185,26 @@ async function registrarPedido() {
       : { tipo: "delivery", zona: zona.nombre, precio: zona.precio,
           ubicacion: $("#ubicacion").value.trim(), referencia: $("#direccion").value.trim() },
     cuando: textoCuando(zona),
-    pago: { metodo: pago.nombre, moneda: pago.moneda, referencia: $("#referencia").value.trim() },
+    pago: {
+      metodo: pago.nombre,
+      moneda: pago.moneda,
+      referencia: $("#referencia").value.trim(),
+      ...(pago.moneda !== "COP" ? { tasaAplicada, tasaTexto, montoConvertido, montoConvertidoTexto } : {}),
+    },
+    stockDescontado: false,
     fotosPendientes: conFotos.length > 0 && !fotosGuardadas,
     mensaje: mensajePedido({ numero, fotosGuardadas }),
   };
   await conTiempo(F.setDoc(ref, pedido), 25000);
-  return { numero, fotosGuardadas, mensaje: pedido.mensaje };
+
+  // Intentar descontar stock automáticamente (si las reglas permiten escritura o si es la dueña)
+  const stockSync = await ajustarStockPorItems(itemsPedido, -1);
+  if (stockSync) {
+    pedido.stockDescontado = true;
+    try { await F.updateDoc(ref, { stockDescontado: true }); } catch {}
+  }
+
+  return { numero, factura: factura || numero, fotosGuardadas, mensaje: pedido.mensaje, pedido: { id: ref.id, creadoMs: Date.now(), ...pedido } };
 }
 
 // Lo que viene de la nube se muestra con cuidado: lo escribió una clienta
@@ -167,25 +254,36 @@ function errorMisPedidos() {
   $("#listaMisPedidos").innerHTML = `<p class="vacio">No se pudieron cargar tus pedidos. Revisa tu conexión.</p>
     <button class="btn-sec" id="reintentarMisPedidos">Intentar de nuevo</button>`;
 }
+let misPedidosCache = [];
 function pintarMisPedidos(lista) {
   lista.sort((a, b) => msDe(b) - msDe(a));
+  misPedidosCache = lista;
   $("#listaMisPedidos").innerHTML = lista.map(p => {
     const e = ESTADOS[claveEstado(p)];
-    const consulta = `¡Hola ${datos.tienda.nombre}! Te escribo por mi pedido N° ${numeroDe(p)}.`;
+    const cod = typeof facturaDe === "function" ? facturaDe(p) : `N° ${numeroDe(p)}`;
+    const consulta = `¡Hola ${datos.tienda.nombre}! Te escribo por mi pedido ${cod}.`;
     return `<article class="pedido">
-      <div class="pedido-top"><strong>N° ${numeroDe(p)}</strong><span class="estado ${claveEstado(p)}">${esc(nombreEstado(p))}</span></div>
+      <div class="pedido-top"><strong>${esc(cod)}</strong><span class="estado ${claveEstado(p)}">${esc(nombreEstado(p))}</span></div>
       <small>Pedido el ${esc(fechaPedido(p))}</small>
       <p class="nota-estado">${esc(esRetiro(p) && e.notaRetiro ? e.notaRetiro : e.nota)}</p>
-      <ul>${itemsDe(p).map(i => `<li>${num(i.cant)} × ${txt(i.nombre)}</li>`).join("")}</ul>
+      <ul>${itemsDe(p).map(i => `<li>${num(i.cant)} × ${txt(i.nombre)}${i.variante ? ` (${txt(i.variante)})` : ""}</li>`).join("")}</ul>
       <p class="total-pedido">Total: ${dinero(num(p.total))}${p.envioAconvenir ? " + delivery" : ""}</p>
       <p class="detalle">${esRetiro(p) ? "Punto de encuentro" : `Delivery a ${txt(p.entrega?.zona)}`}: ${txt(p.cuando)}</p>
-      <a class="link" href="https://wa.me/${datos.tienda.whatsapp}?text=${encodeURIComponent(consulta)}" target="_blank" rel="noopener">Escribir a ${esc(datos.tienda.nombre)} por este pedido</a>
+      <div class="acciones" style="margin-top:6px">
+        <button type="button" class="btn-sec" data-mi-factura="${esc(p.id)}">Factura PDF</button>
+        <a class="btn-sec" href="https://wa.me/${datos.tienda.whatsapp}?text=${encodeURIComponent(consulta)}" target="_blank" rel="noopener">WhatsApp</a>
+      </div>
     </article>`;
   }).join("") || `<p class="vacio">Aún no has hecho pedidos desde este teléfono.</p>
     <a class="btn" href="#tienda">Ir a la tienda</a>`;
 }
 $("#listaMisPedidos").addEventListener("click", e => {
-  if (e.target.id === "reintentarMisPedidos") abrirMisPedidos();
+  if (e.target.id === "reintentarMisPedidos") return abrirMisPedidos();
+  const btnFac = e.target.closest("[data-mi-factura]");
+  if (btnFac && typeof abrirModalFactura === "function") {
+    const p = misPedidosCache.find(x => x.id === btnFac.dataset.miFactura);
+    if (p) abrirModalFactura(p);
+  }
 });
 
 
@@ -441,6 +539,12 @@ async function cargarTiendaNube(forzar = false) {
         if (data.nosotros && typeof data.nosotros === "object") {
           datos.nosotros = { ...datos.nosotros, ...data.nosotros };
         }
+        if (Array.isArray(data.heroSlides) && data.heroSlides.length > 0) {
+          datos.heroSlides = data.heroSlides;
+        }
+        if (data.estadisticasPublicas && typeof data.estadisticasPublicas === "object") {
+          datos.estadisticasPublicas = data.estadisticasPublicas;
+        }
         localStorage.setItem(CLAVE_CACHE_TIENDA_TIEMPO, String(ahora));
         guardarDatos();
         if (typeof renderTodo === "function") renderTodo();
@@ -448,6 +552,7 @@ async function cargarTiendaNube(forzar = false) {
           if (typeof llenarConfig === "function") llenarConfig();
           if (typeof renderAdminPagos === "function") renderAdminPagos();
           if (typeof renderAdminNosotros === "function") renderAdminNosotros();
+          if (typeof renderAdminHeroSlides === "function") renderAdminHeroSlides();
         }
         return datos.tienda;
       }
@@ -483,6 +588,8 @@ async function guardarTiendaNube(tienda = datos.tienda) {
     },
     pagos: datos.pagos || [],
     nosotros: datos.nosotros || {},
+    ...(Array.isArray(datos.heroSlides) ? { heroSlides: datos.heroSlides } : {}),
+    ...(datos.estadisticasPublicas ? { estadisticasPublicas: datos.estadisticasPublicas } : {}),
     actualizado: F.serverTimestamp()
   };
   await conTiempo(F.setDoc(F.doc(db, "empresa", "datos"), docData), 25000);
@@ -694,7 +801,11 @@ function abrirPanel() {
   renderAdminPagos();
   renderAdminCatalogos();
   renderAdminNosotros();
+  if (typeof renderAdminHeroSlides === "function") renderAdminHeroSlides();
   llenarConfig();
+  if (typeof cargarVisitasNube === "function") {
+    cargarVisitasNube().then(() => { if (typeof renderEstadisticas === "function") renderEstadisticas(); });
+  }
   $("#tabsAdmin [data-tab='tabPedidos']").click();   // siempre abre en los pedidos
   $("#panelAdmin").hidden = false;
   document.body.style.overflow = "hidden";
@@ -726,8 +837,13 @@ async function escucharPedidos() {
   try {
     const { F, db } = await nube();
     if (turno !== turnoPedidos) return;
-    cortarPedidos = F.onSnapshot(F.query(F.collection(db, "pedidos"), F.orderBy("creado", "desc"), F.limit(300)),
-      snap => { pedidosDuena = docsDe(snap); renderPedidos(); },
+    cortarPedidos = F.onSnapshot(F.query(F.collection(db, "pedidos"), F.orderBy("creado", "desc"), F.limit(500)),
+      snap => {
+        pedidosDuena = docsDe(snap);
+        renderPedidos();
+        if (typeof renderEstadisticas === "function") renderEstadisticas();
+        if (typeof sincronizarDestacadosDesdePedidos === "function") sincronizarDestacadosDesdePedidos(pedidosDuena);
+      },
       e => { cortarPedidos = null; errorPedidos(e); });
   } catch (e) {
     if (turno === turnoPedidos) errorPedidos(e);
@@ -763,16 +879,16 @@ const mensajeHtml = m => esc(typeof m === "string" ? m : "")
   .replace(/https:\/\/[^\s<]+/g, u => `<a class="link" href="${u}" target="_blank" rel="noopener">${u}</a>`);
 
 function tarjetaPedido(p) {
-  const id = esc(p.id), n = numeroDe(p), e = p.entrega || {};
+  const id = esc(p.id), n = typeof facturaDe === "function" ? facturaDe(p) : `N° ${numeroDe(p)}`, e = p.entrega || {};
   const tel = telefonoWsp(p.cliente?.telefono);
   const mapa = enlaceSeguro(e.ubicacion);
   const nombre = String(p.cliente?.nombre || "").trim().split(/\s+/)[0];
-  const avisoTexto = `¡Hola${nombre ? " " + nombre : ""}! Te escribimos de ${datos.tienda.nombre}. Tu pedido N° ${n} está: *${nombreEstado(p)}*.`;
+  const avisoTexto = `¡Hola${nombre ? " " + nombre : ""}! Te escribimos de ${datos.tienda.nombre}. Tu pedido ${n} está: *${nombreEstado(p)}*.`;
   let f = 0;
   return `<article class="pedido">
     <div class="pedido-top">
-      <strong>N° ${n}</strong>
-      <select data-estado="${id}" aria-label="Estado del pedido N° ${n}">${Object.keys(ESTADOS).map(k =>
+      <strong>${esc(n)}</strong>
+      <select data-estado="${id}" aria-label="Estado del pedido ${esc(n)}">${Object.keys(ESTADOS).map(k =>
         `<option value="${k}"${k === claveEstado(p) ? " selected" : ""}>${esc(nombreEstado(p, k))}</option>`).join("")}</select>
     </div>
     <small>${esc(fechaPedido(p))}</small>
@@ -781,10 +897,10 @@ function tarjetaPedido(p) {
       : txt(p.cliente?.telefono)}</div>
     <ul>${itemsDe(p).map(i => {
       const fotos = Array.isArray(i.fotos) ? i.fotos.filter(fotoValida) : [];
-      return `<li>${num(i.cant)} × ${txt(i.nombre)}: ${dinero(num(i.precio) * num(i.cant))}${fotos.length ? `
+      return `<li>${num(i.cant)} × ${txt(i.nombre)}${i.variante ? ` (${txt(i.variante)})` : ""}: ${dinero(num(i.precio) * num(i.cant))}${fotos.length ? `
         <div class="fotos-pedido">${fotos.map((src, k) => {
           const numF = ++f;
-          return `<a href="${src}" data-descargar-pdf="${src}" data-nombre-pdf="pedido-${n}-foto-${numF}.pdf">
+          return `<a href="${src}" data-descargar-pdf="${src}" data-nombre-pdf="pedido-${numeroDe(p)}-foto-${numF}.pdf">
           <img src="${src}" alt="Foto ${numF}">${fotos.length > 1 ? `Lado ${k + 1} (PDF)` : "Descargar PDF"}</a>`;
         }).join("")}</div>` : ""}</li>`;
     }).join("")}</ul>
@@ -793,8 +909,9 @@ function tarjetaPedido(p) {
     <p class="detalle">${esRetiro(p) ? `Punto de encuentro: ${txt(e.lugar)}` : `Delivery: ${txt(e.zona)}`} · ${txt(p.cuando)}</p>
     ${mapa ? `<a class="link" href="${esc(mapa)}" target="_blank" rel="noopener">Ver ubicación en Google Maps</a>` : ""}
     <details data-id="${id}"><summary>Ver pedido completo</summary><div class="mensaje-pedido">${mensajeHtml(p.mensaje)}</div></details>
-    <div class="acciones">
-      ${tel ? `<a class="btn-sec" href="https://wa.me/${tel}?text=${encodeURIComponent(avisoTexto)}" target="_blank" rel="noopener">Avisar por WhatsApp</a>` : "<span></span>"}
+    <div class="acciones-3">
+      <button type="button" class="btn-sec" data-ver-factura="${id}">Factura PDF</button>
+      ${tel ? `<a class="btn-sec" href="https://wa.me/${tel}?text=${encodeURIComponent(avisoTexto)}" target="_blank" rel="noopener">Avisar WhatsApp</a>` : "<span></span>"}
       <button class="btn-sec" data-borrar="${id}">Borrar</button>
     </div>
   </article>`;
@@ -811,9 +928,24 @@ $("#filtroPedidos").addEventListener("click", e => {
 $("#listaPedidos").addEventListener("change", async e => {
   const s = e.target.closest("[data-estado]");
   if (!s) return;
+  const pedidoObj = pedidosDuena.find(x => x.id === s.dataset.estado);
+  const nuevoEstado = s.value;
   try {
     const { F, db } = await nube();
-    await conTiempo(F.updateDoc(F.doc(db, "pedidos", s.dataset.estado), { estado: s.value, actualizado: F.serverTimestamp() }), 20000);
+    let nuevoStockDescontado = pedidoObj?.stockDescontado;
+    // Control automático de stock: descontar al confirmar/pagar si no se descontó, y devolver si se cancela
+    if (pedidoObj) {
+      if (nuevoEstado === "cancelado" && pedidoObj.stockDescontado) {
+        await ajustarStockPorItems(itemsDe(pedidoObj), +1);
+        nuevoStockDescontado = false;
+      } else if (["confirmado", "pagado", "camino", "entregado"].includes(nuevoEstado) && !pedidoObj.stockDescontado) {
+        await ajustarStockPorItems(itemsDe(pedidoObj), -1);
+        nuevoStockDescontado = true;
+      }
+    }
+    const patch = { estado: nuevoEstado, actualizado: F.serverTimestamp() };
+    if (typeof nuevoStockDescontado === "boolean") patch.stockDescontado = nuevoStockDescontado;
+    await conTiempo(F.updateDoc(F.doc(db, "pedidos", s.dataset.estado), patch), 20000);
     aviso(`Pedido marcado como ${s.options[s.selectedIndex].text.toLowerCase()}`);
   } catch (err) {
     aviso("No se pudo cambiar. Revisa tu conexión.");
@@ -822,6 +954,12 @@ $("#listaPedidos").addEventListener("change", async e => {
 });
 
 $("#listaPedidos").addEventListener("click", async e => {
+  const btnFac = e.target.closest("[data-ver-factura]");
+  if (btnFac && typeof abrirModalFactura === "function") {
+    const p = pedidosDuena.find(x => x.id === btnFac.dataset.verFactura);
+    if (p) abrirModalFactura(p);
+    return;
+  }
   const linkPdf = e.target.closest("[data-descargar-pdf]");
   if (linkPdf) {
     e.preventDefault();
@@ -862,8 +1000,11 @@ $("#tabsAdmin").addEventListener("click", e => {
   const b = e.target.closest("[data-tab]");
   if (!b) return;
   document.querySelectorAll("#tabsAdmin .chip").forEach(c => c.classList.toggle("activo", c === b));
-  ["tabPedidos", "tabProductos", "tabDelivery", "tabPagos", "tabCatalogos", "tabNosotros", "tabTienda"].forEach(id => $("#" + id).hidden = id !== b.dataset.tab);
+  ["tabPedidos", "tabEstadisticas", "tabProductos", "tabDelivery", "tabPagos", "tabCatalogos", "tabNosotros", "tabTienda"].forEach(id => $("#" + id).hidden = id !== b.dataset.tab);
   $("#formCodigo").hidden = b.dataset.tab !== "tabTienda";
+  if (b.dataset.tab === "tabEstadisticas" && typeof renderEstadisticas === "function") {
+    renderEstadisticas();
+  }
 });
 
 // Código de acceso: se cambia en Firebase, así sirve en cualquier teléfono
@@ -908,6 +1049,9 @@ cargarZonasNube();
 cargarTasasNube();
 cargarCatalogosNube();
 cargarTiendaNube();
+setTimeout(() => {
+  if (typeof registrarVisitaAnonima === "function") registrarVisitaAnonima();
+}, 1500);
 
 // Botón en panel admin para sincronizar manualmente los datos de la empresa/tienda con Firebase
 $("#sincronizarTiendaNube")?.addEventListener("click", async () => {
