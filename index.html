@@ -4,6 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#40030a">
+<meta name="description" content="Louze: accesorios de acero inoxidable que no se oxidan, piezas personalizadas con foto y catálogos de oro y plata en San Cristóbal, Táchira.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Louze — Hecho para brillar contigo">
+<meta property="og:description" content="Accesorios de acero inoxidable, relicarios y llaveros personalizados con tus fotos, y catálogos de oro y plata por encargo.">
+<meta property="og:url" content="https://louzesc.vercel.app/">
+<meta name="twitter:card" content="summary_large_image">
 <title>Louze</title>
 <link rel="icon" id="favicon">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -25,14 +31,18 @@
 </header>
 
 <div id="tienda">
-<section class="hero">
-  <img class="logo logo-hero" alt="Logo de la tienda">
-  <h1>Hecho para brillar contigo</h1>
-  <p>Accesorios de acero inoxidable que no se oxidan ni pierden su color.</p>
-  <div class="redes" id="redes"></div>
+<section class="hero-carrusel" id="heroCarrusel" aria-label="Destacados de la tienda">
+  <div class="hero-track" id="heroTrack"></div>
+  <button type="button" class="hero-flecha izq" id="heroPrev" aria-label="Slide anterior">‹</button>
+  <button type="button" class="hero-flecha der" id="heroNext" aria-label="Siguiente slide">›</button>
+  <div class="hero-dots" id="heroDots"></div>
+  <div class="hero-redes-bar"><div class="redes" id="redes"></div></div>
 </section>
 
+<div class="rieles-inicio" id="rielesInicio"></div>
+
 <div class="filtros">
+  <h2 class="titulo-catalogo">Catálogo completo</h2>
   <input class="buscar" id="buscar" type="search" placeholder="Buscar collares, anillos, relicarios…">
   <div class="chips" id="chips"></div>
 </div>
@@ -166,6 +176,11 @@
   <div class="caja">
     <div class="foto foto-grande" id="verFotos"></div>
     <h3 id="verNombre"></h3>
+    <p class="sub" id="verDescripcion" hidden></p>
+    <div id="verVariantesBox" class="grupo" hidden>
+      <small class="sub">Elige una opción:</small>
+      <div class="chips" id="verVariantes" style="padding-top:0"></div>
+    </div>
     <div class="fila" style="justify-content:space-between">
       <span class="precio" id="verPrecio" style="margin:0"></span>
       <span class="sub" id="verStock"></span>
@@ -206,6 +221,7 @@
     <p class="numero-pedido" id="numeroEnvio" hidden></p>
     <p class="sub" id="textoEnvio"></p>
     <button class="btn" id="irWhatsapp">Enviar pedido por WhatsApp</button>
+    <button type="button" class="btn-sec" id="verFacturaEnvio" hidden>Ver / descargar factura PDF</button>
     <div class="lista" id="pasoFotos">
       <button class="btn" id="enviarFotos">2. Enviar las fotos</button>
       <p class="sub" id="ayudaFotos"></p>
@@ -213,6 +229,18 @@
     </div>
     <a class="link" href="#mispedidos" id="verMisPedidos" hidden>Ver mis pedidos</a>
     <button class="btn-sec" id="cerrarEnvio">Listo</button>
+  </div>
+</div>
+
+<!-- Comprobante / Factura -->
+<div class="modal" id="modalFactura" hidden>
+  <div class="caja caja-factura">
+    <div id="contenidoFactura"></div>
+    <div class="acciones">
+      <button type="button" class="btn" id="descargarFacturaBtn">Descargar PDF</button>
+      <button type="button" class="btn-sec" id="imprimirFacturaBtn">Imprimir</button>
+    </div>
+    <button type="button" class="btn-sec" id="cerrarFactura">Cerrar</button>
   </div>
 </div>
 
@@ -239,6 +267,7 @@
   </div>
   <div class="tabs" id="tabsAdmin">
     <button class="chip activo" data-tab="tabPedidos">Pedidos<span class="badge" id="badgePedidos" hidden></span></button>
+    <button class="chip" data-tab="tabEstadisticas">Estadísticas y Caja</button>
     <button class="chip" data-tab="tabProductos">Productos</button>
     <button class="chip" data-tab="tabDelivery">Delivery</button>
     <button class="chip" data-tab="tabPagos">Pagos</button>
@@ -255,6 +284,21 @@
       <button class="chip" data-filtro="todos">Todos</button>
     </div>
     <div class="pedidos" id="listaPedidos"></div>
+  </div>
+
+  <div class="seccion" id="tabEstadisticas" hidden>
+    <div class="chips" id="filtroStats">
+      <button class="chip activo" data-periodo="hoy">Hoy</button>
+      <button class="chip" data-periodo="semana">Semana</button>
+      <button class="chip" data-periodo="mes">Mes</button>
+      <button class="chip" data-periodo="anio">Año</button>
+      <button class="chip" data-periodo="personalizado">Rango</button>
+    </div>
+    <div class="acciones" id="rangoPersonalizadoStats" hidden>
+      <label class="sub">Desde<input type="date" id="statsDesde"></label>
+      <label class="sub">Hasta<input type="date" id="statsHasta"></label>
+    </div>
+    <div id="contenidoEstadisticas" class="lista"></div>
   </div>
 
   <div class="seccion" id="tabProductos" hidden>
@@ -364,6 +408,12 @@
     <label>Días y hora de retiro
       <input id="cfgHorario" placeholder="Ej: Lunes a viernes, 5:30 p. m.">
     </label>
+    <div class="grupo" style="margin-top:8px">
+      <h3 class="titulo-seccion">Portada deslizable (Hero)</h3>
+      <p class="sub">El primer slide muestra automáticamente tu Producto del mes. Aquí puedes editar los banners de marca y frases.</p>
+      <div id="listaHeroSlides" class="lista"></div>
+      <button type="button" class="btn-sec" id="nuevoHeroSlide">+ Agregar banner a la portada</button>
+    </div>
     <button class="btn" type="submit">Guardar cambios</button>
   </form>
 
@@ -404,6 +454,15 @@
         <input id="pStock" type="number" min="0" step="1" required>
       </label>
     </div>
+    <label>Costo unitario en COP (opcional, solo visible para ti en Estadísticas)
+      <input id="pCosto" inputmode="numeric" autocomplete="off" placeholder="Ej: 15.000 (para calcular ganancia neta)">
+    </label>
+    <label>Descripción breve (opcional)
+      <textarea id="pDescripcion" rows="2" placeholder="Ej: Acero inoxidable 316L, resistente al agua, cadena de 45 cm"></textarea>
+    </label>
+    <label>Variantes / opciones separadas por coma (opcional)
+      <input id="pVariantes" placeholder="Ej: Dorado, Plateado  ó  Talla 6, Talla 7, Talla 8">
+    </label>
     <label>Fotos del producto (hasta 6)
       <input id="pImg" type="file" accept="image/*" multiple>
     </label>
@@ -429,5 +488,8 @@
 
 <script src="js/app.js"></script>
 <script src="js/firebase.js"></script>
+<script src="js/facturas.js"></script>
+<script src="js/estadisticas.js"></script>
+<script src="js/hero.js"></script>
 </body>
 </html>

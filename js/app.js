@@ -368,14 +368,26 @@ document.addEventListener("scroll", e => {
 }, true);
 
 // Vista grande del producto
-let verId = null;
+let verId = null, varianteElegida = "";
 function abrirVer(id) {
   const p = prod(id);
   verId = id;
+  const vars = Array.isArray(p.variantes) ? p.variantes.filter(Boolean) : [];
+  varianteElegida = vars[0] || "";
   $("#verFotos").innerHTML = htmlGaleria(p) + (p.imagenes.length > 1
     ? `<button type="button" class="flecha izq" data-mover="-1" aria-label="Foto anterior">‹</button>
        <button type="button" class="flecha der" data-mover="1" aria-label="Foto siguiente">›</button>` : "");
   $("#verNombre").textContent = p.nombre;
+  if ($("#verDescripcion")) {
+    $("#verDescripcion").textContent = p.descripcion || "";
+    $("#verDescripcion").hidden = !p.descripcion;
+  }
+  if ($("#verVariantesBox") && $("#verVariantes")) {
+    $("#verVariantesBox").hidden = !vars.length;
+    $("#verVariantes").innerHTML = vars.map((v, k) =>
+      `<button type="button" class="chip ${k === 0 ? "activo" : ""}" data-var="${esc(v)}">${esc(v)}</button>`
+    ).join("");
+  }
   $("#verPrecio").textContent = dinero(p.precio);
   $("#verStock").textContent = p.stock <= 0 ? "Agotado"
     : p.stock <= 3 ? `Quedan ${p.stock}` : "Disponible";
@@ -384,6 +396,13 @@ function abrirVer(id) {
   b.textContent = p.stock <= 0 ? "Agotado" : libre <= 0 ? "Ya tienes todas" : tipoDe(p) ? "Personalizar" : "Agregar al carrito";
   $("#modalVer").hidden = false;
 }
+
+$("#verVariantes")?.addEventListener("click", e => {
+  const b = e.target.closest("[data-var]");
+  if (!b) return;
+  varianteElegida = b.dataset.var;
+  document.querySelectorAll("#verVariantes .chip").forEach(c => c.classList.toggle("activo", c === b));
+});
 
 $("#verFotos").addEventListener("click", e => {
   const b = e.target.closest("[data-mover]");
@@ -395,15 +414,16 @@ $("#cerrarVer").onclick = () => $("#modalVer").hidden = true;
 $("#modalVer").addEventListener("click", e => { if (e.target.id === "modalVer") $("#modalVer").hidden = true; });
 $("#verAgregar").onclick = () => {
   $("#modalVer").hidden = true;
-  tipoDe(prod(verId)) ? abrirEditor(verId) : agregar(verId);
+  tipoDe(prod(verId)) ? abrirEditor(verId, varianteElegida) : agregar(verId, null, varianteElegida);
 };
 
 // ---------- Carrito ----------
-function agregar(id, fotos = null) {
+function agregar(id, fotos = null, variante = "") {
   if (disponible(id) <= 0) return aviso("No quedan más unidades");
-  const linea = !fotos && carrito.find(l => l.id === id && !l.fotos);
+  const varLimpia = String(variante || "").trim();
+  const linea = !fotos && carrito.find(l => l.id === id && !l.fotos && (l.variante || "") === varLimpia);
   if (linea) linea.cant++;
-  else carrito.push({ key: siguienteKey++, id, cant: 1, fotos });
+  else carrito.push({ key: siguienteKey++, id, cant: 1, fotos, ...(varLimpia ? { variante: varLimpia } : {}) });
   actualizar();
   aviso("Agregado al carrito");
 }
@@ -453,7 +473,7 @@ function renderCarrito() {
          </div>`;
     return `<div class="item">${mini}
       <div class="item-info">
-        <div class="nombre">${esc(p.nombre)}</div>
+        <div class="nombre">${esc(p.nombre)}${l.variante ? ` <small>(${esc(l.variante)})</small>` : ""}</div>
         <small>${dinero(p.precio * l.cant)}${numeros.length ? ` (${numeros.length > 1 ? "fotos" : "foto"} ${numeros.map(n => "#" + n).join(" y ")})` : ""}</small>
       </div>${controles}</div>`;
   }).join("") : `<p class="vacio">Tu carrito está vacío. Agrega algo del catálogo.</p>`;
@@ -569,7 +589,11 @@ $("#datosPago").addEventListener("click", e => {
   if (b) copiar(b.dataset.copiar);
 });
 
-function actualizar() { renderCatalogo(); renderCarrito(); }
+function actualizar() {
+  renderCatalogo();
+  renderCarrito();
+  if (typeof renderRielesInicio === "function") renderRielesInicio();
+}
 
 function renderTodo() {
   const t = datos.tienda;
@@ -582,6 +606,7 @@ function renderTodo() {
   $("#btnWsp").href = `https://wa.me/${t.whatsapp}?text=${encodeURIComponent(`¡Hola ${t.nombre}! Quiero información sobre sus accesorios.`)}`;
   renderChips();
   renderOpcionesPedido();
+  if (typeof renderHeroCarrusel === "function") renderHeroCarrusel();
   actualizar();
   renderCatalogos();
   renderNosotros();
@@ -731,9 +756,9 @@ function mensajePedido(extra = {}) {
   let f = 0;
   const lineas = carrito.map(l => {
     const p = prod(l.id);
-    let detalle = "";
-    if (l.fotos?.length === 1) detalle = ` (con foto #${++f})`;
-    else if (l.fotos) detalle = ` (${l.fotos.map((_, k) => `lado ${k + 1}: foto #${++f}`).join(", ")})`;
+    let detalle = l.variante ? ` (${l.variante})` : "";
+    if (l.fotos?.length === 1) detalle += ` (con foto #${++f})`;
+    else if (l.fotos) detalle += ` (${l.fotos.map((_, k) => `lado ${k + 1}: foto #${++f}`).join(", ")})`;
     return `• ${l.cant} x ${p.nombre}${detalle}: ${cop(p.precio * l.cant)}`;
   });
 
@@ -1213,9 +1238,11 @@ function refrescarEditor() {
   dibujar(ctx, true);
 }
 
-function abrirEditor(id) {
+function abrirEditor(id, variante = "") {
   const p = prod(id), tipo = tipoDe(p);
+  const vars = Array.isArray(p.variantes) ? p.variantes.filter(Boolean) : [];
   editor = { id, forma: tipo.forma, actual: 0, vistaPrevia: false,
+             variante: String(variante || vars[0] || "").trim(),
              lados: Array.from({ length: tipo.lados }, () => ({ img: null, zoom: 1, x: 0, y: 0, rot: 0 })) };
   $("#tituloEditor").textContent = p.nombre;
   $("#ayudaEditor").textContent = tipo.ayuda;
@@ -1427,7 +1454,7 @@ $("#confirmarFoto").onclick = () => {
   const fotosExportadas = editor.forma === "polaroid"
     ? [exportarPlantillaPolaroid9(editor.lados)]
     : editor.lados.map(exportarLado);
-  agregar(editor.id, fotosExportadas);
+  agregar(editor.id, fotosExportadas, editor.variante || "");
   $("#modalFoto").hidden = true;
 };
 
@@ -1438,7 +1465,9 @@ $("#catalogo").addEventListener("click", e => {
   const b = e.target.closest("[data-add]");
   if (!b) return;
   const p = prod(+b.dataset.add);
-  tipoDe(p) ? abrirEditor(p.id) : agregar(p.id);
+  if (Array.isArray(p.variantes) && p.variantes.length) return abrirVer(p.id);
+  if (tipoDe(p)) return abrirEditor(p.id);
+  agregar(p.id);
 });
 
 $("#chips").addEventListener("click", e => {
@@ -1447,9 +1476,13 @@ $("#chips").addEventListener("click", e => {
   categoria = b.dataset.cat;
   renderChips();
   renderCatalogo();
+  if (typeof renderRielesInicio === "function") renderRielesInicio();
 });
 
-$("#buscar").addEventListener("input", renderCatalogo);
+$("#buscar").addEventListener("input", () => {
+  renderCatalogo();
+  if (typeof renderRielesInicio === "function") renderRielesInicio();
+});
 
 $("#items").addEventListener("click", e => {
   const b = e.target.closest("button");
@@ -1568,6 +1601,12 @@ function mostrarEnvio(url, fotos, registro) {
     (pasos ? " WhatsApp no deja adjuntar fotos desde un enlace, por eso son dos pasos." : "");
   $("#irWhatsapp").textContent = pasos ? "1. Enviar pedido por WhatsApp" : "Enviar pedido por WhatsApp";
   $("#irWhatsapp").onclick = () => window.open(url, "_blank");
+  if ($("#verFacturaEnvio")) {
+    $("#verFacturaEnvio").hidden = !registro?.pedido;
+    $("#verFacturaEnvio").onclick = () => {
+      if (registro?.pedido && typeof abrirModalFactura === "function") abrirModalFactura(registro.pedido);
+    };
+  }
   $("#verMisPedidos").hidden = !registro;
   $("#pasoFotos").hidden = !fotos.length;
   if (fotos.length) {
@@ -1662,6 +1701,9 @@ function editarProducto(id) {
   $("#pCategoria").value = p?.categoria || "";
   $("#pPrecio").value = pesosCampo(p?.precio);
   $("#pStock").value = p?.stock ?? "";
+  if ($("#pCosto")) $("#pCosto").value = p?.costo ? pesosCampo(p.costo) : "";
+  if ($("#pDescripcion")) $("#pDescripcion").value = p?.descripcion || "";
+  if ($("#pVariantes")) $("#pVariantes").value = Array.isArray(p?.variantes) ? p.variantes.join(", ") : "";
   $("#pPersonaliza").value = p?.personaliza || "";
   $("#pImg").value = "";
   $("#eliminarProducto").hidden = !p;
@@ -1705,7 +1747,7 @@ alEnviar($("#formProducto"), async () => {
   botonGuardar.textContent = "Guardando en la nube…";
 
   try {
-    const idProd = editando || (Math.max(0, ...datos.productos.map(p => p.id)) + 1);
+    const idProd = editando || Math.max(Date.now(), ...datos.productos.map(p => (Number(p.id) || 0) + 1));
     const fotosFinales = [];
 
     // Subir a Firebase Storage cualquier foto nueva (que esté en Base64)
@@ -1728,11 +1770,19 @@ alEnviar($("#formProducto"), async () => {
       }
     }
 
+    const costoVal = $("#pCosto")?.value.trim() ? leerPesos($("#pCosto").value) : 0;
+    const variantesArr = ($("#pVariantes")?.value || "")
+      .split(",")
+      .map(s => s.trim())
+      .filter(Boolean);
     const valores = {
       nombre: $("#pNombre").value.trim(),
       categoria: $("#pCategoria").value.trim(),
       precio: leerPesos($("#pPrecio").value),
       stock: Math.max(0, Math.floor(+$("#pStock").value)),
+      costo: Number.isFinite(costoVal) && costoVal > 0 ? costoVal : 0,
+      descripcion: ($("#pDescripcion")?.value || "").trim(),
+      variantes: variantesArr,
       personaliza: $("#pPersonaliza").value,
       imagenes: fotosFinales,
     };
