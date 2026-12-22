@@ -150,23 +150,29 @@ function renderizarFacturaCanvas(p) {
         const tienda = datos?.tienda?.nombre || "Louze";
         const fac = facturaDe(p);
 
+        let textoX = 64;
         if (logoImg) {
-          const lh = 130;
-          const lw = (logoImg.width / Math.max(1, logoImg.height)) * lh;
-          g.drawImage(logoImg, 64, 50, lw, lh);
+          const maxW = 150;
+          const maxH = 120;
+          const ratio = Math.min(maxW / Math.max(1, logoImg.width), maxH / Math.max(1, logoImg.height));
+          const lw = Math.round(logoImg.width * ratio);
+          const lh = Math.round(logoImg.height * ratio);
+          const ly = Math.round((230 - lh) / 2);
+          g.drawImage(logoImg, 64, ly, lw, lh);
+          textoX = 64 + lw + 28;
         }
 
         g.fillStyle = "#e3c996";
-        g.font = "bold 52px Georgia, serif";
-        g.fillText(tienda, logoImg ? 220 : 64, 118);
+        g.font = "bold 50px Georgia, serif";
+        g.fillText(tienda, textoX, 114);
 
         g.fillStyle = "#f8eee3";
-        g.font = "24px sans-serif";
-        g.fillText("Accesorios de acero inoxidable, oro y plata", logoImg ? 220 : 64, 158);
+        g.font = "23px sans-serif";
+        g.fillText("Accesorios de acero inoxidable, oro y plata", textoX, 154);
         if (datos?.tienda?.whatsapp) {
           g.fillStyle = "#d9bcbf";
-          g.font = "22px sans-serif";
-          g.fillText(`WhatsApp: +${datos.tienda.whatsapp}`, logoImg ? 220 : 64, 192);
+          g.font = "21px sans-serif";
+          g.fillText(`WhatsApp: +${datos.tienda.whatsapp}`, textoX, 188);
         }
 
         // Número de factura a la derecha

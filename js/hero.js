@@ -346,8 +346,8 @@ function inicializarHeroUI() {
       const id = +addBtn.dataset.heroAdd;
       const p = prod(id);
       if (!p) return;
-      if (typeof tipoDe === "function" && tipoDe(p)) abrirEditor(id);
-      else if (typeof abrirVer === "function" && Array.isArray(p.variantes) && p.variantes.length) abrirVer(id);
+      if (typeof abrirVer === "function" && Array.isArray(p.variantes) && p.variantes.length) abrirVer(id);
+      else if (typeof tipoDe === "function" && tipoDe(p)) abrirEditor(id);
       else agregar(id);
       return;
     }
@@ -392,8 +392,8 @@ function inicializarHeroUI() {
       const id = +add.dataset.add;
       const p = prod(id);
       if (!p) return;
-      if (typeof tipoDe === "function" && tipoDe(p)) abrirEditor(id);
-      else if (Array.isArray(p.variantes) && p.variantes.length) abrirVer(id);
+      if (typeof abrirVer === "function" && Array.isArray(p.variantes) && p.variantes.length) abrirVer(id);
+      else if (typeof tipoDe === "function" && tipoDe(p)) abrirEditor(id);
       else agregar(id);
       return;
     }
