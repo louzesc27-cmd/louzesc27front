@@ -56,28 +56,68 @@ function obtenerProductoDelMes() {
 
 function construirSlidesHero() {
   const slides = [];
-  const delMes = obtenerProductoDelMes();
-  if (delMes?.producto) {
-    const p = delMes.producto;
-    const img = (p.imagenes && p.imagenes[0]) || "";
-    slides.push({
+  const prods = (datos?.productos || []).filter(p => p && p.stock > 0);
+  const conFoto = prods.filter(p => Array.isArray(p.imagenes) && p.imagenes[0]);
+  const usados = new Set();
+
+  const crearSlideProducto = (p, etiqueta) => {
+    usados.add(String(p.id));
+    return {
       tipo: "producto",
       productoId: p.id,
-      etiqueta: delMes.esReal
-        ? `★ Más vendido del mes${delMes.unidades > 1 ? ` · ${delMes.unidades} pedidos` : ""}`
-        : "★ Pieza destacada",
+      etiqueta,
       titulo: p.nombre,
       subtitulo: p.descripcion
         ? p.descripcion
         : `${p.categoria} · ${dinero(p.precio)}${p.stock <= 3 ? ` · ¡Últimas ${p.stock} piezas!` : ""}`,
       precio: dinero(p.precio),
-      imagen: img,
+      imagen: (p.imagenes && p.imagenes[0]) || "",
       personaliza: !!p.personaliza,
       stock: p.stock,
-    });
+    };
+  };
+
+  // Slide 1: Producto del mes / #1 más vendido
+  const delMes = obtenerProductoDelMes();
+  if (delMes?.producto) {
+    slides.push(crearSlideProducto(
+      delMes.producto,
+      delMes.esReal
+        ? `★ Más vendido del mes${delMes.unidades > 1 ? ` · ${delMes.unidades} pedidos` : ""}`
+        : "★ Pieza destacada #1"
+    ));
   }
 
+  // Slide 2: 2.° producto más vendido (o 2.ª pieza destacada con foto)
+  const topIds = Array.isArray(datos?.estadisticasPublicas?.topVendidosIds) ? datos.estadisticasPublicas.topVendidosIds : [];
+  let segundo = topIds
+    .map(id => conFoto.find(p => String(p.id) === String(id)))
+    .find(p => p && !usados.has(String(p.id)));
+  if (!segundo) {
+    segundo = conFoto.find(p => !usados.has(String(p.id)));
+  }
+  if (segundo) {
+    slides.push(crearSlideProducto(
+      segundo,
+      topIds.length >= 2 ? "★ 2.° más vendido" : "★ Destacado de Louze"
+    ));
+  }
+
+  // Slide 3: Pieza personalizable con foto (ej. llaveros con foto, relicarios, Polaroids)
+  const personalizableFoto = conFoto.find(p => p.personaliza && !usados.has(String(p.id)))
+    || conFoto.find(p => !usados.has(String(p.id)));
+  if (personalizableFoto) {
+    slides.push(crearSlideProducto(
+      personalizableFoto,
+      personalizableFoto.personaliza ? "Mira estos detalles con tus fotos" : "★ Tendencia en acero"
+    ));
+  }
+
+  // Slides de marca configurables: si no tienen imagen propia, toman automáticamente una foto real del catálogo
+  const fotosRespaldo = conFoto.filter(p => !usados.has(String(p.id))).concat(conFoto);
+  let idxFoto = 0;
   obtenerSlidesMarca().forEach(s => {
+    const imgFinal = s.imagen || (fotosRespaldo[idxFoto++]?.imagenes?.[0] || "");
     slides.push({
       tipo: "marca",
       etiqueta: s.etiqueta || "Louze",
@@ -85,7 +125,7 @@ function construirSlidesHero() {
       subtitulo: s.subtitulo || "",
       ctaTexto: s.ctaTexto || "Ver tienda",
       ctaAccion: s.ctaAccion || "catalogo",
-      imagen: s.imagen || "",
+      imagen: imgFinal,
     });
   });
 
@@ -166,123 +206,153 @@ function iniciarAutoPlayHero() {
   }, 6500);
 }
 
-// ---------- Rieles horizontales deslizables estilo Netflix ----------
-function htmlMiniCardRiel(p, insignia = "") {
+// ---------- Laterales izquierdo y derecho con rotación vertical automática ----------
+let rafRotacionLaterales = null;
+
+function htmlMiniCardLateral(p, insignia = "") {
   const img = (p.imagenes && p.imagenes[0]) || "";
   const agotado = p.stock <= 0;
   const libre = typeof disponible === "function" ? disponible(p.id) : p.stock;
-  return `<article class="riel-card ${agotado ? "sin-stock" : ""}">
-    <div class="riel-foto" data-ver="${p.id}">
+  return `<article class="lat-card ${agotado ? "sin-stock" : ""}">
+    <div class="lat-foto" data-ver="${p.id}">
       ${img ? `<img src="${esc(img)}" alt="${esc(p.nombre)}" loading="lazy">` : `<span class="cat">${esc(p.categoria)}</span>`}
       ${insignia ? `<span class="etiqueta riel-insignia">${esc(insignia)}</span>` : ""}
       ${p.stock > 0 && p.stock <= 3 ? `<span class="etiqueta poco">Quedan ${p.stock}</span>` : ""}
     </div>
-    <div class="riel-info">
+    <div class="lat-info">
       <span class="nombre">${esc(p.nombre)}</span>
       <span class="precio">${dinero(p.precio)}</span>
-      <button type="button" class="agregar riel-btn" data-add="${p.id}" ${agotado || libre <= 0 ? "disabled" : ""}>
+      <button type="button" class="agregar lat-btn" data-add="${p.id}" ${agotado || libre <= 0 ? "disabled" : ""}>
         ${agotado ? "Agotado" : libre <= 0 ? "En tu carrito" : (typeof tipoDe === "function" && tipoDe(p)) ? "Personalizar" : "Agregar"}
       </button>
     </div>
   </article>`;
 }
 
-function htmlBloqueRiel(titulo, subtitulo, contenidoHtml, idRiel) {
-  return `<section class="riel-seccion" aria-label="${esc(titulo)}">
-    <div class="riel-head">
-      <div>
-        <h3>${esc(titulo)}</h3>
-        ${subtitulo ? `<p class="sub">${esc(subtitulo)}</p>` : ""}
-      </div>
-      <div class="riel-nav">
-        <button type="button" class="riel-flecha" data-riel-mover="-1" data-riel="${idRiel}" aria-label="Deslizar izquierda">‹</button>
-        <button type="button" class="riel-flecha" data-riel-mover="1" data-riel="${idRiel}" aria-label="Deslizar derecha">›</button>
-      </div>
+function htmlBloqueLateral(titulo, subtitulo, itemsHtml, idBloque, duplicar = true) {
+  return `<section class="lateral-bloque" id="${idBloque}" aria-label="${esc(titulo)}">
+    <div class="lateral-head">
+      <h3>${esc(titulo)}</h3>
+      ${subtitulo ? `<p>${esc(subtitulo)}</p>` : ""}
     </div>
-    <div class="riel-track" id="${idRiel}">${contenidoHtml}</div>
+    <div class="lateral-viewport" data-auto-rotar="${duplicar ? "1" : "0"}">
+      <div class="lateral-lista">${itemsHtml}${duplicar ? itemsHtml : ""}</div>
+    </div>
   </section>`;
 }
 
-function renderRielesInicio() {
-  const cont = $("#rielesInicio");
-  if (!cont) return;
+function iniciarRotacionLaterales() {
+  if (rafRotacionLaterales) cancelAnimationFrame(rafRotacionLaterales);
+  const viewports = [...document.querySelectorAll(".lateral-viewport[data-auto-rotar='1']")];
+  viewports.forEach(vp => {
+    if (vp.dataset.rotBind) return;
+    vp.dataset.rotBind = "1";
+    vp.addEventListener("mouseenter", () => { vp.dataset.pausado = "1"; });
+    vp.addEventListener("mouseleave", () => { vp.dataset.pausado = "0"; });
+    vp.addEventListener("touchstart", () => { vp.dataset.pausado = "1"; }, { passive: true });
+    vp.addEventListener("touchend", () => { setTimeout(() => { vp.dataset.pausado = "0"; }, 2000); }, { passive: true });
+    vp.addEventListener("focusin", () => { vp.dataset.pausado = "1"; });
+    vp.addEventListener("focusout", () => { vp.dataset.pausado = "0"; });
+  });
 
-  const q = ($("#buscar")?.value || "").trim();
-  const catAct = typeof categoria === "string" ? categoria : "Todos";
-  // Si está buscando o filtrando una categoría concreta, ocultamos los rieles para ir directo a los resultados
-  if (q || catAct !== "Todos") {
-    cont.hidden = true;
-    return;
-  }
+  const paso = () => {
+    if (!document.hidden && window.innerWidth >= 1180) {
+      viewports.forEach(vp => {
+        if (vp.dataset.pausado === "1") return;
+        const mitad = vp.scrollHeight / 2;
+        if (mitad > vp.clientHeight + 10) {
+          vp.scrollTop += 0.45;
+          if (vp.scrollTop >= mitad) vp.scrollTop -= mitad;
+        }
+      });
+    }
+    rafRotacionLaterales = requestAnimationFrame(paso);
+  };
+  rafRotacionLaterales = requestAnimationFrame(paso);
+}
+
+function renderRielesInicio() {
+  const izq = $("#lateralIzq");
+  const der = $("#lateralDer");
+  if (!izq || !der) return;
 
   const prods = datos?.productos || [];
   if (!prods.length) {
-    cont.hidden = true;
+    izq.innerHTML = "";
+    der.innerHTML = "";
     return;
   }
 
-  const bloques = [];
+  const bloquesIzq = [];
+  const bloquesDer = [];
 
-  // 1. Más vendidos (automático desde estadísticas públicas o destacados con foto)
+  // LATERAL IZQUIERDO 1: Más vendidos (rotando hacia abajo)
   const topIds = Array.isArray(datos?.estadisticasPublicas?.topVendidosIds) ? datos.estadisticasPublicas.topVendidosIds : [];
   let masVendidos = topIds.map(id => prods.find(p => String(p.id) === String(id))).filter(Boolean);
-  if (masVendidos.length < 3) {
+  if (masVendidos.length < 4) {
     const extras = prods.filter(p => p.stock > 0 && !masVendidos.some(m => m.id === p.id));
-    masVendidos = [...masVendidos, ...extras].slice(0, 8);
+    masVendidos = [...masVendidos, ...extras].slice(0, 6);
   }
   if (masVendidos.length) {
-    bloques.push(htmlBloqueRiel(
-      topIds.length ? "★ Más vendidos" : "★ Destacados de Louze",
-      topIds.length ? "Los favoritos elegidos por nuestras clientas" : "Piezas seleccionadas para brillar contigo",
-      masVendidos.map((p, i) => htmlMiniCardRiel(p, i === 0 ? "Top #1" : `#${i + 1}`)).join(""),
-      "rielMasVendidos"
+    bloquesIzq.push(htmlBloqueLateral(
+      topIds.length ? "★ Más vendidos" : "★ Destacados",
+      "Los favoritos de Louze",
+      masVendidos.map((p, i) => htmlMiniCardLateral(p, i === 0 ? "Top #1" : `#${i + 1}`)).join(""),
+      "rielMasVendidos",
+      masVendidos.length >= 2
     ));
   }
 
-  // 2. Personalizables
-  const personalizables = prods.filter(p => p.personaliza && p.stock > 0);
-  if (personalizables.length) {
-    bloques.push(htmlBloqueRiel(
-      "Personaliza con tus fotos",
-      "Relicarios, llaveros y Polaroids hechos a tu medida",
-      personalizables.map(p => htmlMiniCardRiel(p, "Con tu foto")).join(""),
-      "rielPersonalizables"
-    ));
-  }
-
-  // 3. Últimas piezas (urgencia real)
-  const ultimas = prods.filter(p => p.stock > 0 && p.stock <= 3);
-  if (ultimas.length) {
-    bloques.push(htmlBloqueRiel(
-      "Últimas piezas disponibles",
-      "Pocas unidades en stock antes de agotarse",
-      ultimas.map(p => htmlMiniCardRiel(p)).join(""),
-      "rielUltimas"
-    ));
-  }
-
-  // 4. Explorar por categoría (tarjetas deslizables)
+  // LATERAL IZQUIERDO 2: Explora por categoría
   const cats = [...new Set(prods.map(p => p.categoria).filter(Boolean))];
   if (cats.length > 1) {
     const cardsCat = cats.map(c => {
       const delGrupo = prods.filter(p => p.categoria === c);
       const portada = delGrupo.find(p => p.imagenes && p.imagenes[0])?.imagenes[0] || "";
-      return `<button type="button" class="riel-cat-card" data-elegir-cat="${esc(c)}">
-        <div class="riel-cat-foto">${portada ? `<img src="${esc(portada)}" alt="${esc(c)}" loading="lazy">` : `<span>${esc(c)}</span>`}</div>
-        <strong>${esc(c)}</strong>
-        <small>${delGrupo.length} ${delGrupo.length === 1 ? "pieza" : "piezas"}</small>
+      return `<button type="button" class="lat-cat-card" data-elegir-cat="${esc(c)}">
+        <div class="lat-cat-foto">${portada ? `<img src="${esc(portada)}" alt="${esc(c)}" loading="lazy">` : `<span>${esc(c.slice(0, 2))}</span>`}</div>
+        <div>
+          <strong>${esc(c)}</strong>
+          <small>${delGrupo.length} ${delGrupo.length === 1 ? "pieza" : "piezas"}</small>
+        </div>
       </button>`;
     }).join("");
-    bloques.push(htmlBloqueRiel(
-      "Explorar por categoría",
-      "Desliza y elige tu estilo favorito",
+    bloquesIzq.push(htmlBloqueLateral(
+      "Explora por categoría",
+      "Elige tu estilo",
       cardsCat,
-      "rielCategorias"
+      "rielCategorias",
+      cats.length >= 4
     ));
   }
 
-  cont.innerHTML = bloques.join("");
-  cont.hidden = bloques.length === 0;
+  // LATERAL DERECHO 1: Últimas piezas disponibles
+  const ultimas = prods.filter(p => p.stock > 0 && p.stock <= 3);
+  if (ultimas.length) {
+    bloquesDer.push(htmlBloqueLateral(
+      "Últimas piezas",
+      "Pocas unidades en stock",
+      ultimas.map(p => htmlMiniCardLateral(p)).join(""),
+      "rielUltimas",
+      ultimas.length >= 2
+    ));
+  }
+
+  // LATERAL DERECHO 2: Personalizables con tus fotos
+  const personalizables = prods.filter(p => p.personaliza && p.stock > 0);
+  if (personalizables.length) {
+    bloquesDer.push(htmlBloqueLateral(
+      "Con tus fotos",
+      "Relicarios, llaveros y Polaroids",
+      personalizables.map(p => htmlMiniCardLateral(p, "Con tu foto")).join(""),
+      "rielPersonalizables",
+      personalizables.length >= 2
+    ));
+  }
+
+  izq.innerHTML = bloquesIzq.join("");
+  der.innerHTML = bloquesDer.join("");
+  iniciarRotacionLaterales();
 }
 
 // ---------- Editor de slides del Hero en el Panel Admin ----------
@@ -371,36 +441,31 @@ function inicializarHeroUI() {
     }
   });
 
-  $("#rielesInicio")?.addEventListener("click", e => {
-    const flecha = e.target.closest("[data-riel-mover]");
-    if (flecha) {
-      const track = document.getElementById(flecha.dataset.riel);
-      if (track) track.scrollBy({ left: +flecha.dataset.rielMover * Math.max(240, track.clientWidth * 0.75), behavior: "smooth" });
-      return;
-    }
-    const catBtn = e.target.closest("[data-elegir-cat]");
-    if (catBtn) {
-      categoria = catBtn.dataset.elegirCat;
-      renderChips();
-      renderCatalogo();
-      renderRielesInicio();
-      $("#catalogo")?.scrollIntoView({ behavior: "smooth" });
-      return;
-    }
-    const add = e.target.closest("[data-add]");
-    if (add) {
-      const id = +add.dataset.add;
-      const p = prod(id);
-      if (!p) return;
-      if (typeof abrirVer === "function" && Array.isArray(p.variantes) && p.variantes.length) abrirVer(id);
-      else if (typeof tipoDe === "function" && tipoDe(p)) abrirEditor(id);
-      else agregar(id);
-      return;
-    }
-    const ver = e.target.closest("[data-ver]");
-    if (ver) {
-      abrirVer(+ver.dataset.ver);
-    }
+  ["#lateralIzq", "#lateralDer"].forEach(sel => {
+    $(sel)?.addEventListener("click", e => {
+      const catBtn = e.target.closest("[data-elegir-cat]");
+      if (catBtn) {
+        categoria = catBtn.dataset.elegirCat;
+        renderChips();
+        renderCatalogo();
+        $("#catalogo")?.scrollIntoView({ behavior: "smooth" });
+        return;
+      }
+      const add = e.target.closest("[data-add]");
+      if (add) {
+        const id = +add.dataset.add;
+        const p = prod(id);
+        if (!p) return;
+        if (typeof abrirVer === "function" && Array.isArray(p.variantes) && p.variantes.length) abrirVer(id);
+        else if (typeof tipoDe === "function" && tipoDe(p)) abrirEditor(id);
+        else agregar(id);
+        return;
+      }
+      const ver = e.target.closest("[data-ver]");
+      if (ver) {
+        abrirVer(+ver.dataset.ver);
+      }
+    });
   });
 
   // Eventos del editor admin de slides del hero

@@ -5,15 +5,15 @@
 function formatearNumeroFactura(n) {
   const numVal = Math.floor(Number(n));
   if (!Number.isFinite(numVal) || numVal <= 0) return "";
-  return `FAC-${String(numVal).padStart(4, "0")}`;
+  return `REC-${String(numVal).padStart(4, "0")}`;
 }
 
 function facturaDe(p) {
   if (!p) return "";
-  if (p.factura && /^FAC-\d+$/i.test(String(p.factura))) return String(p.factura).toUpperCase();
   if (Number.isFinite(+p.facturaNumero) && +p.facturaNumero > 0) return formatearNumeroFactura(+p.facturaNumero);
+  if (p.factura && /^(REC|FAC)-\d+$/i.test(String(p.factura))) return String(p.factura).toUpperCase().replace(/^FAC-/, "REC-");
   const base = typeof numeroDe === "function" ? numeroDe(p) : String(p.numero || p.id?.slice(0, 6) || "0000").toUpperCase();
-  return `PED-${base}`;
+  return `REC-${base}`;
 }
 
 function fechaFacturaTexto(p) {
@@ -67,6 +67,7 @@ function htmlFactura(p) {
           </div>
         </div>
         <div class="factura-meta">
+          <small style="text-transform:uppercase;font-weight:700;color:#7a2433;letter-spacing:.04em">Recibo de pago</small>
           <span class="factura-num">${esc(fac)}</span>
           <small>${esc(fechaFacturaTexto(p))}</small>
           <span class="estado ${esc(typeof claveEstado === "function" ? claveEstado(p) : "nuevo")}">${esc(estadoTxt)}</span>
@@ -117,7 +118,7 @@ function htmlFactura(p) {
         ${p.pago?.referencia ? `<span><strong>Referencia:</strong> ${esc(p.pago.referencia)}</span>` : ""}
       </div>
 
-      <p class="factura-pie">Gracias por elegir ${esc(tienda)} · Comprobante de pedido y control contable.</p>
+      <p class="factura-pie">Gracias por elegir ${esc(tienda)} · Recibo de pago y control contable.</p>
     </div>
   `;
 }
@@ -183,7 +184,7 @@ function renderizarFacturaCanvas(p) {
 
         g.fillStyle = "#f8eee3";
         g.font = "24px sans-serif";
-        g.fillText("COMPROBANTE DE PEDIDO", W - 64, 146);
+        g.fillText("RECIBO DE PAGO", W - 64, 146);
         g.fillStyle = "#d9bcbf";
         g.font = "22px sans-serif";
         g.fillText(fechaFacturaTexto(p), W - 64, 184);
@@ -357,20 +358,20 @@ function renderizarFacturaCanvas(p) {
 
 async function descargarFacturaPdf(p) {
   try {
-    aviso("Generando factura PDF…");
+    aviso("Generando recibo de pago PDF…");
     const dataUrl = await renderizarFacturaCanvas(p);
     const pdfBlob = await jpegDataUrlAPdfBlob(dataUrl);
     const fac = facturaDe(p).toLowerCase().replace(/[^a-z0-9-]/g, "");
-    const archivo = new File([pdfBlob], `factura-${fac}.pdf`, { type: "application/pdf" });
+    const archivo = new File([pdfBlob], `recibo-pago-${fac}.pdf`, { type: "application/pdf" });
     const a = document.createElement("a");
     a.href = URL.createObjectURL(archivo);
     a.download = archivo.name;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-    aviso(`Factura ${facturaDe(p)} descargada en PDF`);
+    aviso(`Recibo de pago ${facturaDe(p)} descargado en PDF`);
   } catch (e) {
-    console.error("Error al generar factura PDF:", e);
-    aviso("No se pudo generar el PDF de la factura.");
+    console.error("Error al generar recibo PDF:", e);
+    aviso("No se pudo generar el PDF del recibo de pago.");
   }
 }
 

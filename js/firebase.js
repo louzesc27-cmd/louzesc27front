@@ -313,7 +313,7 @@ function pintarMisPedidos(lista) {
       <p class="total-pedido">Total: ${dinero(num(p.total))}${p.envioAconvenir ? " + delivery" : ""}</p>
       <p class="detalle">${esRetiro(p) ? "Punto de encuentro" : `Delivery a ${txt(p.entrega?.zona)}`}: ${txt(p.cuando)}</p>
       <div class="acciones" style="margin-top:6px">
-        <button type="button" class="btn-sec" data-mi-factura="${esc(p.id)}">Factura PDF</button>
+        <button type="button" class="btn-sec" data-mi-factura="${esc(p.id)}">Recibo de pago</button>
         <a class="btn-sec" href="https://wa.me/${datos.tienda.whatsapp}?text=${encodeURIComponent(consulta)}" target="_blank" rel="noopener">WhatsApp</a>
       </div>
     </article>`;
@@ -999,7 +999,7 @@ function tarjetaPedido(p) {
     ${mapa ? `<a class="link" href="${esc(mapa)}" target="_blank" rel="noopener">Ver ubicación en Google Maps</a>` : ""}
     <details data-id="${id}"><summary>Ver pedido completo</summary><div class="mensaje-pedido">${mensajeHtml(p.mensaje)}</div></details>
     <div class="acciones-3">
-      <button type="button" class="btn-sec" data-ver-factura="${id}">Factura PDF</button>
+      <button type="button" class="btn-sec" data-ver-factura="${id}">Recibo de pago</button>
       ${tel ? `<a class="btn-sec" href="https://wa.me/${tel}?text=${encodeURIComponent(avisoTexto)}" target="_blank" rel="noopener">Avisar WhatsApp</a>` : "<span></span>"}
       <button class="btn-sec" data-borrar="${id}">Borrar</button>
     </div>

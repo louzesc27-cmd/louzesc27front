@@ -367,7 +367,7 @@ function renderEstadisticas() {
   const avisoReglas = (visitasPermisoFaltante || contabilidadPermisoFaltante) ? `
     <div class="stats-aviso-reglas">
       <strong>Permisos pendientes en Firebase Console</strong>
-      <p class="sub">Para que el contador de visitas global y el correlativo automático de facturas funcionen desde cualquier teléfono, agrega estas reglas en Firestore Rules:</p>
+      <p class="sub">Para que el contador de visitas global y el correlativo automático de recibos de pago funcionen desde cualquier teléfono, agrega estas reglas en Firestore Rules:</p>
       <pre class="reglas-codigo" id="snippetReglasFirestore">match /visitas/resumen {
   allow read: if request.auth != null &amp;&amp; request.auth.token.email == "louzesc27@gmail.com";
   allow create, update: if request.auth != null &amp;&amp; request.resource.data.dias is map;
@@ -400,14 +400,14 @@ match /contabilidad/costos {
         <span>${st.pedidosValidos} ${st.pedidosValidos === 1 ? "pedido cobrado" : "pedidos cobrados"}${st.pedidosPendientesCobro ? ` · ${st.pedidosPendientesCobro} por cobrar (${dinero(st.pendientesCobroCop)})` : ""}${st.pedidosCancelados ? ` · ${st.pedidosCancelados} cancel.` : ""}</span>
       </div>
       <div class="kpi-card">
-        <small>Ticket promedio</small>
+        <small>Promedio por pedido (ticket)</small>
         <strong>${dinero(st.ticketPromedioCop)}</strong>
-        <span>${st.unidadesVendidas} ${st.unidadesVendidas === 1 ? "pieza" : "piezas"} vendidas</span>
+        <span>Promedio gastado por pedido · ${st.unidadesVendidas} ${st.unidadesVendidas === 1 ? "pieza" : "piezas"} vendidas</span>
       </div>
       <div class="kpi-card">
-        <small>Productos vs. Delivery</small>
+        <small>Productos y Envíos (delivery)</small>
         <strong>${dinero(st.subtotalCop)}</strong>
-        <span>Delivery: ${dinero(st.deliveryCop)}</span>
+        <span>Cobrado por envíos (delivery): ${dinero(st.deliveryCop)}</span>
       </div>
       <div class="kpi-card">
         <small>${st.gananciaNetaCop !== null ? "Ganancia neta est." : "Costos de producto"}</small>
@@ -450,7 +450,7 @@ match /contabilidad/costos {
         </div>` : `<p class="sub">No hay ventas registradas en este período.</p>`}
       <div class="stats-export-bar">
         <button type="button" class="btn" id="btnExportarCierrePdf">Descargar cierre PDF</button>
-        <button type="button" class="btn-sec" id="btnExportarCierreCsv">Exportar Excel (CSV)</button>
+        <button type="button" class="btn-sec" id="btnExportarCierreCsv">Exportar para Google Sheets (.xlsx)</button>
         <button type="button" class="btn-sec" id="btnCopiarCierreWsp">Copiar resumen</button>
       </div>
     </div>
@@ -493,7 +493,7 @@ match /contabilidad/costos {
 
     <div class="stats-bloque">
       <div class="stats-bloque-head">
-        <h3>Facturas del período (${st.pedidosLista.length})</h3>
+        <h3>Recibos de pago del período (${st.pedidosLista.length})</h3>
         ${sinFactura ? `<button type="button" class="btn-sec btn-mini" id="btnNumerarHistorico">Numerar ${sinFactura} anteriores</button>` : ""}
       </div>
       ${st.pedidosLista.length ? `
@@ -504,45 +504,341 @@ match /contabilidad/costos {
                 <div class="nombre"><strong>${esc(facturaDe(p))}</strong> · ${esc(p.cliente?.nombre || "Cliente")}</div>
                 <small>${esc(fechaPedido(p))} · ${dinero(num(p.total))} · ${esc(p.pago?.metodo || "")}</small>
               </div>
-              <button type="button" class="btn-sec btn-mini" data-ver-factura="${esc(p.id)}">Ver / PDF</button>
+              <button type="button" class="btn-sec btn-mini" data-ver-factura="${esc(p.id)}">Recibo PDF</button>
             </div>`).join("")}
-        </div>` : `<p class="sub">No hay facturas en este período.</p>`}
+        </div>` : `<p class="sub">No hay recibos de pago en este período.</p>`}
     </div>
   `;
 }
 
-// Exportar cierre de caja en CSV (abre directo en Excel)
-function exportarCierreCsv() {
+// ---------- Generador nativo .xlsx para Google Sheets con colores Louze (vino tinto #40030A y champán #E3C996) ----------
+function _crc32(bytes) {
+  let c = 0xffffffff;
+  for (let i = 0; i < bytes.length; i++) {
+    c ^= bytes[i];
+    for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xedb88320 & -(c & 1));
+  }
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function _crearZipStore(archivos) {
+  const enc = new TextEncoder();
+  const partes = [];
+  const directorio = [];
+  let offset = 0;
+
+  archivos.forEach(({ nombre, contenido }) => {
+    const nomBytes = enc.encode(nombre);
+    const dataBytes = typeof contenido === "string" ? enc.encode(contenido) : contenido;
+    const crc = _crc32(dataBytes);
+    const lh = new Uint8Array(30 + nomBytes.length);
+    const dv = new DataView(lh.buffer);
+    dv.setUint32(0, 0x04034b50, true);
+    dv.setUint16(4, 20, true);
+    dv.setUint16(6, 0x0800, true);
+    dv.setUint16(8, 0, true);
+    dv.setUint32(14, crc, true);
+    dv.setUint32(18, dataBytes.length, true);
+    dv.setUint32(22, dataBytes.length, true);
+    dv.setUint16(26, nomBytes.length, true);
+    lh.set(nomBytes, 30);
+    partes.push(lh, dataBytes);
+
+    const cd = new Uint8Array(46 + nomBytes.length);
+    const cdv = new DataView(cd.buffer);
+    cdv.setUint32(0, 0x02014b50, true);
+    cdv.setUint16(4, 20, true);
+    cdv.setUint16(6, 20, true);
+    cdv.setUint16(8, 0x0800, true);
+    cdv.setUint16(10, 0, true);
+    cdv.setUint32(16, crc, true);
+    cdv.setUint32(20, dataBytes.length, true);
+    cdv.setUint32(24, dataBytes.length, true);
+    cdv.setUint16(28, nomBytes.length, true);
+    cdv.setUint32(42, offset, true);
+    cd.set(nomBytes, 46);
+    directorio.push(cd);
+
+    offset += lh.length + dataBytes.length;
+  });
+
+  const dirSize = directorio.reduce((s, a) => s + a.length, 0);
+  const eocd = new Uint8Array(22);
+  const edv = new DataView(eocd.buffer);
+  edv.setUint32(0, 0x06054b50, true);
+  edv.setUint16(8, archivos.length, true);
+  edv.setUint16(10, archivos.length, true);
+  edv.setUint32(12, dirSize, true);
+  edv.setUint32(16, offset, true);
+
+  return new Blob([...partes, ...directorio, eocd], {
+    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  });
+}
+
+function _escXml(v) {
+  return String(v ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&apos;");
+}
+
+function _colLetra(idx) {
+  let s = "", n = idx + 1;
+  while (n > 0) {
+    const r = (n - 1) % 26;
+    s = String.fromCharCode(65 + r) + s;
+    n = Math.floor((n - 1) / 26);
+  }
+  return s;
+}
+
+function _textoSeguroHoja(v) {
+  const s = String(v ?? "");
+  return /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+}
+
+function _construirHojaXml(filas, anchos = [], merges = []) {
+  const colsXml = anchos.length
+    ? `<cols>${anchos.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("")}</cols>`
+    : "";
+  const rowsXml = filas.map((fila, rIdx) => {
+    const rNum = rIdx + 1;
+    const hAttr = fila.alto ? ` ht="${fila.alto}" customHeight="1"` : "";
+    const celdas = (fila.celdas || []).map((celda, cIdx) => {
+      const ref = `${_colLetra(cIdx)}${rNum}`;
+      const s = celda?.s ?? 0;
+      const val = celda?.v;
+      if (typeof val === "number" && Number.isFinite(val)) {
+        return `<c r="${ref}" s="${s}"><v>${val}</v></c>`;
+      }
+      return `<c r="${ref}" t="inlineStr" s="${s}"><is><t>${_escXml(_textoSeguroHoja(val))}</t></is></c>`;
+    }).join("");
+    return `<row r="${rNum}"${hAttr}>${celdas}</row>`;
+  }).join("");
+  const mergeXml = merges.length
+    ? `<mergeCells count="${merges.length}">${merges.map(m => `<mergeCell ref="${m}"/>`).join("")}</mergeCells>`
+    : "";
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  ${colsXml}
+  <sheetData>${rowsXml}</sheetData>
+  ${mergeXml}
+</worksheet>`;
+}
+
+function exportarGoogleSheets() {
   const st = calcularEstadisticas(pedidosDuena, periodoStats);
-  const filas = [
-    ["Factura", "Fecha", "Cliente", "Telefono", "Estado", "Metodo Pago", "Moneda", "Subtotal COP", "Delivery COP", "Total COP", "Items"],
-    ...st.pedidosLista.map(p => [
-      facturaDe(p),
-      fechaFacturaTexto(p),
-      p.cliente?.nombre || "",
-      p.cliente?.telefono || "",
-      nombreEstado(p),
-      p.pago?.metodo || "",
-      p.pago?.moneda || "COP",
-      num(p.subtotal),
-      p.entrega?.tipo === "retiro" ? 0 : num(p.entrega?.precio),
-      num(p.total),
-      itemsDe(p).map(i => `${num(i.cant)}x ${i.nombre}${i.variante ? ` (${i.variante})` : ""}`).join(" | "),
-    ]),
+  const vis = resumirVisitas(visitasDiasNube);
+  const tienda = datos?.tienda?.nombre || "Louze";
+
+  // Hoja 1: Cierre de Caja (colores vino tinto #40030A y champán #E3C996)
+  const filasResumen = [
+    { alto: 30, celdas: [{ v: `${tienda.toUpperCase()} — CIERRE DE CAJA Y ESTADÍSTICAS`, s: 1 }, { v: "", s: 1 }, { v: "", s: 1 }, { v: "", s: 1 }] },
+    { alto: 20, celdas: [{ v: `Período: ${st.rango.etiqueta}`, s: 2 }, { v: "", s: 2 }, { v: `Generado: ${new Date().toLocaleString("es-VE")}`, s: 2 }, { v: "", s: 2 }] },
+    { celdas: [] },
+    { alto: 22, celdas: [{ v: "INDICADOR", s: 3 }, { v: "VALOR", s: 3 }, { v: "DETALLE", s: 3 }, { v: "NOTAS", s: 3 }] },
+    { celdas: [{ v: "Caja cobrada (COP)", s: 4 }, { v: Math.round(st.ventasCop), s: 6 }, { v: `${st.pedidosValidos} pedidos cobrados`, s: 4 }, { v: st.pedidosPendientesCobro ? `${st.pedidosPendientesCobro} por cobrar (${dinero(st.pendientesCobroCop)})` : "Sin pendientes", s: 4 }] },
+    { celdas: [{ v: "Promedio por pedido (ticket)", s: 5 }, { v: Math.round(st.ticketPromedioCop), s: 7 }, { v: `${st.unidadesVendidas} piezas vendidas`, s: 5 }, { v: "Total cobrado ÷ pedidos cobrados", s: 5 }] },
+    { celdas: [{ v: "Total solo productos (COP)", s: 4 }, { v: Math.round(st.subtotalCop), s: 6 }, { v: "Subtotal de mercancía", s: 4 }, { v: "", s: 4 }] },
+    { celdas: [{ v: "Total cobrado por delivery (COP)", s: 5 }, { v: Math.round(st.deliveryCop), s: 7 }, { v: "Suma de envíos cobrados", s: 5 }, { v: "Retiro en punto de encuentro = 0", s: 5 }] },
+    { celdas: [{ v: "Visitas únicas (Hoy / Sem / Mes / Año)", s: 4 }, { v: vis.mes.unicos, s: 6 }, { v: `Hoy: ${vis.hoy.unicos} · Sem: ${vis.semana.unicos} · Año: ${vis.anio.unicos}`, s: 4 }, { v: "IP enmascarada · sin datos personales", s: 4 }] },
+    { celdas: [] },
+    { alto: 22, celdas: [{ v: "DESGLOSE POR MÉTODO DE PAGO Y MONEDA", s: 2 }, { v: "", s: 2 }, { v: "", s: 2 }, { v: "", s: 2 }] },
+    { alto: 22, celdas: [{ v: "Método", s: 3 }, { v: "Pedidos", s: 3 }, { v: "Cobrado en moneda", s: 3 }, { v: "Equivalente COP", s: 3 }] },
   ];
-  const celdaCsv = v => {
-    const s = String(v ?? "");
-    const seguro = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
-    return `"${seguro.replace(/"/g, '""')}"`;
-  };
-  const csv = "\uFEFF" + filas.map(f => f.map(celdaCsv).join(",")).join("\n");
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+
+  const mergesResumen = ["A1:D1", "A2:B2", "C2:D2", "A11:D11"];
+
+  st.pagosLista.forEach((r, idx) => {
+    const stTxt = idx % 2 === 0 ? 4 : 5;
+    const stNum = idx % 2 === 0 ? 6 : 7;
+    filasResumen.push({
+      celdas: [
+        { v: r.metodo, s: stTxt },
+        { v: r.pedidos, s: stNum },
+        { v: formatoMonedaResumen(r.totalMoneda, r.moneda), s: stTxt },
+        { v: Math.round(r.totalCop), s: stNum },
+      ],
+    });
+  });
+
+  filasResumen.push({
+    alto: 22,
+    celdas: [
+      { v: "TOTAL COBRADO EN CAJA", s: 8 },
+      { v: st.pedidosValidos, s: 9 },
+      { v: "", s: 8 },
+      { v: Math.round(st.ventasCop), s: 9 },
+    ],
+  });
+
+  filasResumen.push({ celdas: [] });
+  const filaRankTitulo = filasResumen.length + 1;
+  mergesResumen.push(`A${filaRankTitulo}:D${filaRankTitulo}`);
+  filasResumen.push({ alto: 22, celdas: [{ v: "PRODUCTOS MÁS VENDIDOS", s: 2 }, { v: "", s: 2 }, { v: "", s: 2 }, { v: "", s: 2 }] });
+  filasResumen.push({ alto: 22, celdas: [{ v: "Posición", s: 3 }, { v: "Producto", s: 3 }, { v: "Unidades", s: 3 }, { v: "Ingresos COP", s: 3 }] });
+  st.ranking.slice(0, 15).forEach((r, idx) => {
+    const stTxt = idx % 2 === 0 ? 4 : 5;
+    const stNum = idx % 2 === 0 ? 6 : 7;
+    filasResumen.push({
+      celdas: [
+        { v: idx + 1, s: stNum },
+        { v: r.nombre, s: stTxt },
+        { v: r.unidades, s: stNum },
+        { v: Math.round(r.ingresosCop), s: stNum },
+      ],
+    });
+  });
+
+  // Hoja 2: Recibos de Pago
+  const filasRecibos = [
+    { alto: 28, celdas: [{ v: `${tienda.toUpperCase()} — RECIBOS DE PAGO (${st.rango.etiqueta})`, s: 1 }, ...Array(10).fill({ v: "", s: 1 })] },
+    {
+      alto: 22,
+      celdas: [
+        "Recibo de pago", "Fecha", "Clienta", "Teléfono", "Estado",
+        "Método de pago", "Moneda", "Subtotal COP", "Delivery COP", "Total COP", "Productos"
+      ].map(h => ({ v: h, s: 3 })),
+    },
+  ];
+
+  st.pedidosLista.forEach((p, idx) => {
+    const stTxt = idx % 2 === 0 ? 4 : 5;
+    const stNum = idx % 2 === 0 ? 6 : 7;
+    filasRecibos.push({
+      celdas: [
+        { v: facturaDe(p), s: stTxt },
+        { v: fechaFacturaTexto(p), s: stTxt },
+        { v: p.cliente?.nombre || "", s: stTxt },
+        { v: p.cliente?.telefono || "", s: stTxt },
+        { v: nombreEstado(p), s: stTxt },
+        { v: p.pago?.metodo || "", s: stTxt },
+        { v: p.pago?.moneda || "COP", s: stTxt },
+        { v: Math.round(num(p.subtotal)), s: stNum },
+        { v: p.entrega?.tipo === "retiro" ? 0 : Math.round(num(p.entrega?.precio)), s: stNum },
+        { v: Math.round(num(p.total)), s: stNum },
+        { v: itemsDe(p).map(i => `${num(i.cant)}x ${i.nombre}${i.variante ? ` (${i.variante})` : ""}`).join(" | "), s: stTxt },
+      ],
+    });
+  });
+
+  filasRecibos.push({
+    alto: 22,
+    celdas: [
+      { v: "TOTALES", s: 8 }, { v: "", s: 8 }, { v: "", s: 8 }, { v: "", s: 8 }, { v: "", s: 8 },
+      { v: "", s: 8 }, { v: "", s: 8 },
+      { v: Math.round(st.subtotalCop), s: 9 },
+      { v: Math.round(st.deliveryCop), s: 9 },
+      { v: Math.round(st.ventasCop), s: 9 },
+      { v: `${st.pedidosValidos} recibos cobrados`, s: 8 },
+    ],
+  });
+
+  const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0"/></numFmts>
+  <fonts count="5">
+    <font><sz val="10"/><color rgb="FF2C0207"/><name val="Calibri"/></font>
+    <font><b/><sz val="13"/><color rgb="FFE3C996"/><name val="Georgia"/></font>
+    <font><b/><sz val="11"/><color rgb="FFF8EEE3"/><name val="Calibri"/></font>
+    <font><b/><sz val="10"/><color rgb="FFE3C996"/><name val="Calibri"/></font>
+    <font><b/><sz val="10"/><color rgb="FF40030A"/><name val="Calibri"/></font>
+  </fonts>
+  <fills count="7">
+    <fill><patternFill patternType="none"/></fill>
+    <fill><patternFill patternType="gray125"/></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FF40030A"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FF5C0A15"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFFFFFFF"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFFAF3EB"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFE3C996"/></patternFill></fill>
+  </fills>
+  <borders count="4">
+    <border><left/><right/><top/><bottom/><diagonal/></border>
+    <border>
+      <left style="thin"><color rgb="FFC9A66B"/></left><right style="thin"><color rgb="FFC9A66B"/></right>
+      <top style="thin"><color rgb="FFC9A66B"/></top><bottom style="thin"><color rgb="FFC9A66B"/></bottom>
+    </border>
+    <border>
+      <left style="thin"><color rgb="FFE8D8C3"/></left><right style="thin"><color rgb="FFE8D8C3"/></right>
+      <top style="thin"><color rgb="FFE8D8C3"/></top><bottom style="thin"><color rgb="FFE8D8C3"/></bottom>
+    </border>
+    <border>
+      <left style="thin"><color rgb="FF40030A"/></left><right style="thin"><color rgb="FF40030A"/></right>
+      <top style="medium"><color rgb="FF40030A"/></top><bottom style="medium"><color rgb="FF40030A"/></bottom>
+    </border>
+  </borders>
+  <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+  <cellXfs count="10">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+    <xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+    <xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+    <xf numFmtId="0" fontId="3" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="4" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/>
+    <xf numFmtId="0" fontId="0" fillId="5" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/>
+    <xf numFmtId="164" fontId="0" fillId="4" borderId="2" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/>
+    <xf numFmtId="164" fontId="0" fillId="5" borderId="2" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/>
+    <xf numFmtId="0" fontId="4" fillId="6" borderId="3" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+    <xf numFmtId="164" fontId="4" fillId="6" borderId="3" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+  </cellXfs>
+</styleSheet>`;
+
+  const sheet1Xml = _construirHojaXml(filasResumen, [34, 18, 32, 34], mergesResumen);
+  const sheet2Xml = _construirHojaXml(filasRecibos, [16, 20, 22, 16, 14, 18, 10, 15, 15, 15, 42], ["A1:K1"]);
+
+  const contentTypes = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+  <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+  <Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+  <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+</Types>`;
+
+  const rootRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>`;
+
+  const workbookXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <sheets>
+    <sheet name="Cierre de Caja" sheetId="1" r:id="rId1"/>
+    <sheet name="Recibos de Pago" sheetId="2" r:id="rId2"/>
+  </sheets>
+</workbook>`;
+
+  const wbRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>
+  <Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>`;
+
+  const blob = _crearZipStore([
+    { nombre: "[Content_Types].xml", contenido: contentTypes },
+    { nombre: "_rels/.rels", contenido: rootRels },
+    { nombre: "xl/workbook.xml", contenido: workbookXml },
+    { nombre: "xl/_rels/workbook.xml.rels", contenido: wbRels },
+    { nombre: "xl/styles.xml", contenido: stylesXml },
+    { nombre: "xl/worksheets/sheet1.xml", contenido: sheet1Xml },
+    { nombre: "xl/worksheets/sheet2.xml", contenido: sheet2Xml },
+  ]);
+
   const a = document.createElement("a");
   a.href = URL.createObjectURL(blob);
-  a.download = `cierre-louze-${periodoStats}-${fechaLocalVE()}.csv`;
+  a.download = `cierre-louze-${periodoStats}-${fechaLocalVE()}.xlsx`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
-  aviso("Cierre exportado en CSV (Excel)");
+  aviso("Archivo .xlsx con colores Louze descargado — ábrelo o impórtalo directo en Google Sheets");
+}
+
+function exportarCierreCsv() {
+  return exportarGoogleSheets();
 }
 
 // Exportar cierre de caja en PDF elegante (canvas -> PDF)
@@ -680,7 +976,7 @@ async function numerarPedidosHistoricos() {
   const sinNum = (pedidosDuena || [])
     .filter(p => !(Number.isFinite(+p.facturaNumero) && +p.facturaNumero > 0))
     .sort((a, b) => msDe(a) - msDe(b));
-  if (!sinNum.length) return aviso("Todos los pedidos ya tienen número de factura.");
+  if (!sinNum.length) return aviso("Todos los pedidos ya tienen número de recibo de pago.");
 
   const maxExistente = Math.max(0, ...(pedidosDuena || []).map(p => Number(p.facturaNumero) || 0));
   aviso(`Numerando ${sinNum.length} pedidos…`);
@@ -706,7 +1002,7 @@ async function numerarPedidosHistoricos() {
         factura: fac,
       }), 15000);
     }
-    aviso(`¡Listo! Se asignaron facturas hasta ${formatearNumeroFactura(actual)}.`);
+    aviso(`¡Listo! Se asignaron recibos de pago hasta ${formatearNumeroFactura(actual)}.`);
   } catch (e) {
     console.error("Error numerando histórico:", e);
     aviso("Error al numerar pedidos anteriores. Revisa tu conexión.");
