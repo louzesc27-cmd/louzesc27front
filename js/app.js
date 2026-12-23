@@ -2245,6 +2245,34 @@ function aplicarTextosDispositivo() {
   if (btnCerrar) btnCerrar.textContent = `Cerrar sesión en ${d.este}`;
 }
 
+function inicializarMenuMovil() {
+  const btn = $("#btnMenuMovil");
+  const nav = $("#navPrincipal");
+  if (!btn || !nav) return;
+  const cerrar = () => {
+    nav.classList.remove("abierto");
+    btn.setAttribute("aria-expanded", "false");
+    btn.setAttribute("aria-label", "Abrir menú");
+  };
+  btn.addEventListener("click", e => {
+    e.stopPropagation();
+    const abierto = nav.classList.toggle("abierto");
+    btn.setAttribute("aria-expanded", abierto ? "true" : "false");
+    btn.setAttribute("aria-label", abierto ? "Cerrar menú" : "Abrir menú");
+  });
+  nav.addEventListener("click", e => {
+    if (e.target.closest("a")) cerrar();
+  });
+  document.addEventListener("click", e => {
+    if (nav.classList.contains("abierto") && !e.target.closest(".top")) cerrar();
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && nav.classList.contains("abierto")) cerrar();
+  });
+  window.addEventListener("hashchange", cerrar);
+}
+
 window.addEventListener("hashchange", mostrarVista);
+inicializarMenuMovil();
 aplicarTextosDispositivo();
 mostrarVista();

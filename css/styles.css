@@ -19,7 +19,11 @@
   :focus-visible { outline: 2px solid var(--oro); outline-offset: 2px; }
 
   /* Encabezado */
-  .top { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: rgba(64,3,10,.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--borde); }
+  .top { position: sticky; top: 0; z-index: 15; display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: rgba(64,3,10,.95); backdrop-filter: blur(8px); border-bottom: 1px solid var(--borde); }
+  .top-izq { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .btn-menu { width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--borde); background: var(--hundido); color: var(--oro); display: grid; place-items: center; flex: none; }
+  .btn-menu[aria-expanded="true"] { border-color: var(--oro); background: var(--superficie); }
+  @media (min-width: 720px) { .btn-menu { display: none; } }
   .marca { display: flex; align-items: center; gap: 10px; font-family: "Marcellus", serif; font-size: 1.5rem; letter-spacing: .04em; color: var(--oro); }
   .marca .logo { height: 30px; }
   .btn-carrito { display: flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 999px; background: var(--oro); color: var(--fondo); font-weight: 700; font-size: .9rem; }
@@ -138,14 +142,22 @@
 
   /* Panel del emprendedor */
   .admin { position: fixed; inset: 0; z-index: 35; background: var(--fondo); overflow-y: auto; }
-  .admin-top { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; background: var(--hundido); border-bottom: 1px solid var(--borde); }
-  .admin-top h2 { font-family: "Marcellus", serif; font-weight: 400; font-size: 1.35rem; color: var(--oro); }
+  .admin-top { position: sticky; top: 0; z-index: 4; display: flex; justify-content: space-between; align-items: center; padding: 10px clamp(10px, 1.5vw, 18px); background: var(--hundido); border-bottom: 1px solid var(--borde); }
+  .admin-top h2 { font-family: "Marcellus", serif; font-weight: 400; font-size: 1.3rem; color: var(--oro); }
   .admin-top button { text-decoration: underline; font-size: .9rem; }
-  .tabs { display: flex; gap: 8px; max-width: 1120px; margin: 0 auto; padding: 12px; overflow-x: auto; scrollbar-width: none; }
+  .tabs { position: sticky; top: 47px; z-index: 3; display: flex; gap: 8px; max-width: 1480px; width: 100%; margin: 0 auto; padding: 10px clamp(8px, 1.5vw, 18px); overflow-x: auto; scrollbar-width: none; background: rgba(64,3,10,.96); backdrop-filter: blur(6px); border-bottom: 1px solid rgba(122,36,51,.5); }
   @media (min-width: 720px) { .tabs { flex-wrap: wrap; overflow-x: visible; } }
-  .seccion { max-width: 1120px; margin: 0 auto; padding: 0 12px 36px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .seccion { max-width: 1480px; width: 100%; margin: 0 auto; padding: 12px clamp(8px, 1.5vw, 18px) 36px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .seccion.form { margin-top: 0; }
   .lista { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  @media (min-width: 900px) {
+    #listaPedidos { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+    #listaProductos { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+    #listaZonas, #listaPagos { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  }
+  @media (min-width: 1340px) {
+    #listaProductos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
   .fila-admin { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px; background: var(--superficie); border: 1px solid var(--borde); border-radius: 12px; }
   .fila-admin .mini { width: 48px; height: 48px; flex: none; }
   .fila-admin input { flex: 1 1 150px; min-width: 0; padding: 9px 10px; border: 1px solid var(--borde); border-radius: 8px; background: var(--hundido); }
@@ -171,14 +183,19 @@
 
   .toast { position: fixed; bottom: 84px; left: 50%; transform: translate(-50%, 20px); background: var(--crema); color: var(--fondo); font-weight: 600; padding: 10px 16px; border-radius: 999px; font-size: .88rem; opacity: 0; transition: .25s; z-index: 50; pointer-events: none; }
   .toast.on { opacity: 1; transform: translate(-50%, 0); }
-  /* Menú de secciones */
-  .top { flex-wrap: wrap; row-gap: 2px; }
-  .nav { flex-basis: 100%; display: flex; gap: 18px; overflow-x: auto; scrollbar-width: none; font-size: .88rem; }
-  @media (max-width: 380px) { .nav { gap: 13px; font-size: .84rem; } }
-  .nav a { color: var(--texto2); text-decoration: none; padding: 4px 0; white-space: nowrap; border-bottom: 2px solid transparent; }
+  /* Menú de secciones (hamburguesa en móvil, barra horizontal en escritorio) */
+  .top { flex-wrap: wrap; row-gap: 4px; }
+  .nav { flex-basis: 100%; display: flex; gap: 18px; overflow-x: auto; scrollbar-width: none; font-size: .9rem; }
+  .nav a { color: var(--texto2); text-decoration: none; padding: 6px 0; white-space: nowrap; border-bottom: 2px solid transparent; }
   .nav a:hover, .nav a:focus-visible { color: var(--oro); border-color: var(--oro); }
   #tienda, #catalogos { scroll-margin-top: 104px; }
   .nav a[aria-current="page"] { color: var(--oro); border-color: var(--oro); }
+  @media (max-width: 719px) {
+    .nav { display: none; flex-direction: column; gap: 4px; margin-top: 8px; padding: 8px; background: var(--hundido); border: 1px solid var(--borde); border-radius: 14px; overflow: visible; }
+    .nav.abierto { display: flex; }
+    .nav a { padding: 11px 12px; border-radius: 10px; border-bottom: none; font-size: .95rem; font-weight: 500; }
+    .nav a:hover, .nav a:focus-visible, .nav a[aria-current="page"] { background: var(--superficie); color: var(--oro); }
+  }
 
   /* Pedidos (Mis pedidos y panel) */
   .pedidos { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }

@@ -20,9 +20,16 @@
 <body>
 
 <header class="top">
-  <div class="marca"><img class="logo" alt=""><span id="marca"></span></div>
+  <div class="top-izq">
+    <button type="button" class="btn-menu" id="btnMenuMovil" aria-label="Abrir menú" aria-expanded="false" aria-controls="navPrincipal">
+      <svg class="ico-menu" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+        <line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/>
+      </svg>
+    </button>
+    <div class="marca"><img class="logo" alt=""><span id="marca"></span></div>
+  </div>
   <button class="btn-carrito" id="abrirCarrito">Carrito <span class="contador" id="contador">0</span></button>
-  <nav class="nav" aria-label="Secciones">
+  <nav class="nav" id="navPrincipal" aria-label="Secciones">
     <a href="#tienda">Tienda</a>
     <a href="#catalogos">Catálogos</a>
     <a href="#nosotros">Quiénes somos</a>
