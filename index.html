@@ -102,20 +102,24 @@
   </div>
 </footer>
 
-<!-- Mini guía para primeros visitantes -->
-<div class="modal" id="modalGuia" hidden>
-  <div class="caja caja-guia" role="dialog" aria-modal="true" aria-labelledby="guiaTitulo">
-    <div class="guia-top">
-      <span class="guia-paso-badge" id="guiaPasoBadge">Paso 1 de 3</span>
-      <button type="button" class="guia-saltar" id="guiaSaltar">Saltar</button>
-    </div>
+<!-- Mini guía interactiva para primeros visitantes -->
+<div class="guia-flotante" id="modalGuia" role="dialog" aria-label="Guía rápida de compra" hidden>
+  <div class="guia-top">
+    <span class="guia-paso-badge" id="guiaPasoBadge">Paso 1 de 4</span>
+    <button type="button" class="guia-saltar" id="guiaSaltar">Saltar guía</button>
+  </div>
+  <div class="guia-cuerpo">
     <div class="guia-ico" id="guiaIco" aria-hidden="true">✦</div>
-    <h3 id="guiaTitulo"></h3>
-    <p class="sub" id="guiaTexto"></p>
+    <div class="guia-txt">
+      <h3 id="guiaTitulo"></h3>
+      <p class="sub" id="guiaTexto"></p>
+    </div>
+  </div>
+  <div class="guia-pie">
     <div class="guia-puntos" id="guiaPuntos"></div>
-    <div class="acciones">
-      <button type="button" class="btn-sec" id="guiaAtras" hidden>Atrás</button>
-      <button type="button" class="btn" id="guiaSiguiente">Siguiente</button>
+    <div class="guia-botones">
+      <button type="button" class="btn-sec btn-mini" id="guiaAtras" hidden>Atrás</button>
+      <button type="button" class="btn btn-mini" id="guiaSiguiente">Siguiente</button>
     </div>
   </div>
 </div>

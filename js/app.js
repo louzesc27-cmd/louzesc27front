@@ -2273,27 +2273,81 @@ function inicializarMenuMovil() {
 }
 
 function inicializarGuiaBienvenida() {
-  const modal = $("#modalGuia");
-  if (!modal) return;
+  const caja = $("#modalGuia");
+  if (!caja) return;
   const CLAVE = "louze-guia-vista";
+  let focoActual = null;
+  let idx = 0;
+
+  const limpiarFoco = () => {
+    if (focoActual) {
+      focoActual.classList.remove("guia-foco");
+      focoActual = null;
+    }
+  };
+
+  const enfocar = el => {
+    limpiarFoco();
+    if (!el) return;
+    focoActual = el;
+    el.classList.add("guia-foco");
+    try { el.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) {}
+  };
+
+  const primerProductoCard = () => document.querySelector("#catalogo .card:not(.sin-stock)") || document.querySelector("#catalogo .card");
+
   const pasos = [
     {
       ico: "✦",
-      titulo: "1. Elige tus piezas",
-      texto: "Usa el buscador o las categorías. Toca cualquier foto para ver detalles y elegir color, talla o subir tus fotos en piezas personalizables.",
+      titulo: "Busca o filtra tu pieza",
+      texto: "Aquí puedes escribir lo que buscas o elegir una categoría del catálogo.",
+      btnSig: "Ver un producto →",
+      activar: () => {
+        if (typeof abrirCarrito === "function") abrirCarrito(false);
+        if ($("#modalVer")) $("#modalVer").hidden = true;
+        enfocar($(".centro-catalogo .filtros") || $("#buscar"));
+      },
     },
     {
       ico: "◆",
-      titulo: "2. Arma tu carrito",
-      texto: "Toca «Agregar» y abre tu Carrito arriba para elegir punto de encuentro o delivery y ver el total en COP, USD o Bs.",
+      titulo: "Toca cualquier producto",
+      texto: "Al tocar la foto ves sus detalles, precio y opciones. Pulsa «Probar ficha» para verlo en acción.",
+      btnSig: "Probar ficha →",
+      activar: () => {
+        if (typeof abrirCarrito === "function") abrirCarrito(false);
+        if ($("#modalVer")) $("#modalVer").hidden = true;
+        enfocar(primerProductoCard());
+      },
+    },
+    {
+      ico: "★",
+      titulo: "Así ves los detalles",
+      texto: "Aquí revisas fotos, especificaciones y variantes. Cuando te guste una pieza, tocas «Agregar al carrito».",
+      btnSig: "Ver el carrito →",
+      activar: () => {
+        limpiarFoco();
+        const card = primerProductoCard();
+        const id = card?.querySelector("[data-ver]")?.dataset.ver;
+        if (id && typeof abrirVer === "function") {
+          abrirVer(id);
+        } else if (card) {
+          enfocar(card.querySelector(".agregar") || card);
+        }
+      },
     },
     {
       ico: "✓",
-      titulo: "3. Confirma por WhatsApp",
-      texto: "Al enviar tu pedido confirmas directo por WhatsApp, descargas tu Recibo de pago en PDF y puedes ver el estado en «Mis pedidos».",
+      titulo: "Tu carrito y envío por WhatsApp",
+      texto: "Aquí eliges punto de encuentro o delivery, tu método de pago y confirmas directo por WhatsApp con tu Recibo de pago PDF.",
+      btnSig: "¡Listo, empezar!",
+      activar: () => {
+        limpiarFoco();
+        if ($("#modalVer")) $("#modalVer").hidden = true;
+        if (typeof abrirCarrito === "function") abrirCarrito(true);
+        else enfocar($("#abrirCarrito"));
+      },
     },
   ];
-  let idx = 0;
 
   const pintarPaso = () => {
     const p = pasos[idx];
@@ -2302,22 +2356,24 @@ function inicializarGuiaBienvenida() {
     $("#guiaTitulo").textContent = p.titulo;
     $("#guiaTexto").textContent = p.texto;
     $("#guiaPuntos").innerHTML = pasos.map((_, i) => `<span class="${i === idx ? "on" : ""}"></span>`).join("");
-    const btnAtras = $("#guiaAtras");
-    const btnSig = $("#guiaSiguiente");
-    btnAtras.hidden = idx === 0;
-    btnSig.parentElement.classList.toggle("solo-uno", idx === 0);
-    btnSig.textContent = idx === pasos.length - 1 ? "¡Entendido, ver tienda!" : "Siguiente";
+    $("#guiaAtras").hidden = idx === 0;
+    $("#guiaSiguiente").textContent = p.btnSig || "Siguiente";
+    p.activar();
   };
 
   const marcarVistaYCerrar = () => {
-    modal.hidden = true;
+    limpiarFoco();
+    if ($("#modalVer")) $("#modalVer").hidden = true;
+    if (typeof abrirCarrito === "function") abrirCarrito(false);
+    caja.hidden = true;
     try { localStorage.setItem(CLAVE, "1"); } catch (e) {}
   };
 
   const abrirGuia = () => {
+    if (location.hash && location.hash !== "#tienda") location.hash = "#tienda";
     idx = 0;
-    pintarPaso();
-    modal.hidden = false;
+    caja.hidden = false;
+    setTimeout(pintarPaso, 80);
   };
 
   $("#guiaSiguiente").addEventListener("click", () => {
@@ -2335,11 +2391,8 @@ function inicializarGuiaBienvenida() {
     }
   });
   $("#guiaSaltar").addEventListener("click", marcarVistaYCerrar);
-  modal.addEventListener("click", e => {
-    if (e.target === modal) marcarVistaYCerrar();
-  });
   document.addEventListener("keydown", e => {
-    if (e.key === "Escape" && !modal.hidden) marcarVistaYCerrar();
+    if (e.key === "Escape" && !caja.hidden) marcarVistaYCerrar();
   });
   const btnReabrir = $("#abrirGuiaBtn");
   if (btnReabrir) btnReabrir.addEventListener("click", abrirGuia);
@@ -2350,7 +2403,7 @@ function inicializarGuiaBienvenida() {
   if (!yaVista && !esAdminHash) {
     setTimeout(() => {
       if ($("#panelAdmin")?.hidden !== false && $("#modalPin")?.hidden !== false) abrirGuia();
-    }, 650);
+    }, 900);
   }
 }
 
