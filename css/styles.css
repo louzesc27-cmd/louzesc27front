@@ -436,4 +436,29 @@
   .guia-botones { display: flex; gap: 8px; margin-left: auto; }
   .guia-foco { position: relative; z-index: 12; outline: 2.5px solid var(--oro) !important; outline-offset: 4px; box-shadow: 0 0 0 6px rgba(227,201,150,.22), 0 0 28px rgba(227,201,150,.35) !important; border-radius: 14px; transition: box-shadow .25s ease; }
 
-  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } html { scroll-behavior: auto; } }
+  /* Decoración navideña (gorro en logo, luces laterales y copos de nieve) */
+  .logo-wrap { position: relative; display: inline-flex; align-items: center; }
+  .gorro-navidad { position: absolute; top: -11px; left: -7px; width: 25px; height: 21px; transform: rotate(-16deg); filter: drop-shadow(0 2px 3px rgba(0,0,0,.45)); pointer-events: none; }
+  .luces-navidad { position: fixed; top: 68px; bottom: 16px; width: 18px; z-index: 8; pointer-events: none; display: flex; flex-direction: column; justify-content: space-around; align-items: center; }
+  .luces-navidad::before { content: ""; position: absolute; top: 0; bottom: 0; width: 1.5px; background: linear-gradient(180deg, transparent, rgba(227,201,150,.32), transparent); }
+  .luces-navidad.izq { left: 6px; }
+  .luces-navidad.der { right: 6px; }
+  .luz-nav { width: 8px; height: 11px; border-radius: 50% 50% 45% 45%; position: relative; animation: parpadeoLuz 2.6s ease-in-out infinite; }
+  .luz-nav.oro { background: #f6df9d; box-shadow: 0 0 10px 2px rgba(246,223,157,.85); }
+  .luz-nav.rojo { background: #e83b4e; box-shadow: 0 0 10px 2px rgba(232,59,78,.8); }
+  .luz-nav.crema { background: #fff7ea; box-shadow: 0 0 10px 2px rgba(255,247,234,.85); }
+  .luz-nav.verde { background: #3ec47c; box-shadow: 0 0 10px 2px rgba(62,196,124,.75); }
+  @keyframes parpadeoLuz {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: .42; transform: scale(.86); }
+  }
+  @media (max-width: 520px) { .luces-navidad { width: 10px; opacity: .75; } .luz-nav { width: 6px; height: 8px; } }
+  .nieve-capa { position: fixed; inset: 0; z-index: 9; pointer-events: none; overflow: hidden; }
+  .copo-nieve { position: absolute; top: -24px; color: #fff8ef; text-shadow: 0 0 6px rgba(227,201,150,.55); user-select: none; will-change: transform; animation: caerNieve linear infinite; }
+  @keyframes caerNieve {
+    0% { transform: translate3d(0, -10px, 0) rotate(0deg); }
+    50% { transform: translate3d(var(--vaiven, 18px), 52vh, 0) rotate(180deg); }
+    100% { transform: translate3d(0, 108vh, 0) rotate(360deg); }
+  }
+
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } html { scroll-behavior: auto; } .nieve-capa { display: none; } }

@@ -2407,8 +2407,54 @@ function inicializarGuiaBienvenida() {
   }
 }
 
+function inicializarDecoracionNavidad() {
+  if (document.getElementById("nieveNavidad")) return;
+
+  // Guirnaldas de luces cálidas en los laterales
+  const colores = ["oro", "rojo", "crema", "verde"];
+  ["izq", "der"].forEach((lado, lIdx) => {
+    const tira = document.createElement("div");
+    tira.className = `luces-navidad ${lado}`;
+    tira.setAttribute("aria-hidden", "true");
+    const total = window.innerWidth < 640 ? 9 : 13;
+    for (let i = 0; i < total; i++) {
+      const foco = document.createElement("span");
+      foco.className = `luz-nav ${colores[(i + lIdx * 2) % colores.length]}`;
+      foco.style.animationDelay = `${((i * 0.37 + lIdx * 0.9) % 2.4).toFixed(2)}s`;
+      tira.appendChild(foco);
+    }
+    document.body.appendChild(tira);
+  });
+
+  // Copos de nieve suaves cayendo (sin interferir con clics ni scroll)
+  const capa = document.createElement("div");
+  capa.id = "nieveNavidad";
+  capa.className = "nieve-capa";
+  capa.setAttribute("aria-hidden", "true");
+  const simbolos = ["❄", "❅", "✦", "•"];
+  const cantidad = window.innerWidth < 640 ? 18 : 28;
+  for (let i = 0; i < cantidad; i++) {
+    const copo = document.createElement("span");
+    copo.className = "copo-nieve";
+    copo.textContent = simbolos[i % simbolos.length];
+    const tam = 8 + Math.random() * 9;
+    const dur = 8 + Math.random() * 9;
+    const delay = -Math.random() * dur;
+    const vaiven = (Math.random() > 0.5 ? 1 : -1) * (10 + Math.random() * 24);
+    copo.style.left = `${(Math.random() * 100).toFixed(1)}%`;
+    copo.style.fontSize = `${tam.toFixed(1)}px`;
+    copo.style.opacity = (0.28 + Math.random() * 0.52).toFixed(2);
+    copo.style.animationDuration = `${dur.toFixed(1)}s`;
+    copo.style.animationDelay = `${delay.toFixed(1)}s`;
+    copo.style.setProperty("--vaiven", `${vaiven.toFixed(0)}px`);
+    capa.appendChild(copo);
+  }
+  document.body.appendChild(capa);
+}
+
 window.addEventListener("hashchange", mostrarVista);
 inicializarMenuMovil();
 aplicarTextosDispositivo();
 mostrarVista();
 inicializarGuiaBienvenida();
+inicializarDecoracionNavidad();
