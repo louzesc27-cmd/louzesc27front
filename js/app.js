@@ -2272,7 +2272,90 @@ function inicializarMenuMovil() {
   window.addEventListener("hashchange", cerrar);
 }
 
+function inicializarGuiaBienvenida() {
+  const modal = $("#modalGuia");
+  if (!modal) return;
+  const CLAVE = "louze-guia-vista";
+  const pasos = [
+    {
+      ico: "✦",
+      titulo: "1. Elige tus piezas",
+      texto: "Usa el buscador o las categorías. Toca cualquier foto para ver detalles y elegir color, talla o subir tus fotos en piezas personalizables.",
+    },
+    {
+      ico: "◆",
+      titulo: "2. Arma tu carrito",
+      texto: "Toca «Agregar» y abre tu Carrito arriba para elegir punto de encuentro o delivery y ver el total en COP, USD o Bs.",
+    },
+    {
+      ico: "✓",
+      titulo: "3. Confirma por WhatsApp",
+      texto: "Al enviar tu pedido confirmas directo por WhatsApp, descargas tu Recibo de pago en PDF y puedes ver el estado en «Mis pedidos».",
+    },
+  ];
+  let idx = 0;
+
+  const pintarPaso = () => {
+    const p = pasos[idx];
+    $("#guiaPasoBadge").textContent = `Paso ${idx + 1} de ${pasos.length}`;
+    $("#guiaIco").textContent = p.ico;
+    $("#guiaTitulo").textContent = p.titulo;
+    $("#guiaTexto").textContent = p.texto;
+    $("#guiaPuntos").innerHTML = pasos.map((_, i) => `<span class="${i === idx ? "on" : ""}"></span>`).join("");
+    const btnAtras = $("#guiaAtras");
+    const btnSig = $("#guiaSiguiente");
+    btnAtras.hidden = idx === 0;
+    btnSig.parentElement.classList.toggle("solo-uno", idx === 0);
+    btnSig.textContent = idx === pasos.length - 1 ? "¡Entendido, ver tienda!" : "Siguiente";
+  };
+
+  const marcarVistaYCerrar = () => {
+    modal.hidden = true;
+    try { localStorage.setItem(CLAVE, "1"); } catch (e) {}
+  };
+
+  const abrirGuia = () => {
+    idx = 0;
+    pintarPaso();
+    modal.hidden = false;
+  };
+
+  $("#guiaSiguiente").addEventListener("click", () => {
+    if (idx < pasos.length - 1) {
+      idx++;
+      pintarPaso();
+    } else {
+      marcarVistaYCerrar();
+    }
+  });
+  $("#guiaAtras").addEventListener("click", () => {
+    if (idx > 0) {
+      idx--;
+      pintarPaso();
+    }
+  });
+  $("#guiaSaltar").addEventListener("click", marcarVistaYCerrar);
+  modal.addEventListener("click", e => {
+    if (e.target === modal) marcarVistaYCerrar();
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && !modal.hidden) marcarVistaYCerrar();
+  });
+  const btnReabrir = $("#abrirGuiaBtn");
+  if (btnReabrir) btnReabrir.addEventListener("click", abrirGuia);
+
+  let yaVista = false;
+  try { yaVista = localStorage.getItem(CLAVE) === "1"; } catch (e) {}
+  const esAdminHash = location.hash.slice(1).toLowerCase() === "admin";
+  if (!yaVista && !esAdminHash) {
+    setTimeout(() => {
+      if ($("#panelAdmin")?.hidden !== false && $("#modalPin")?.hidden !== false) abrirGuia();
+    }, 650);
+  }
+}
+
 window.addEventListener("hashchange", mostrarVista);
 inicializarMenuMovil();
 aplicarTextosDispositivo();
 mostrarVista();
+inicializarGuiaBienvenida();

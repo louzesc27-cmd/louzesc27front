@@ -95,8 +95,30 @@
 
 <footer>
   <p id="pie"></p>
-  <button class="link-admin" id="entrarAdmin">Acceso emprendedor</button>
+  <div class="footer-links">
+    <button type="button" class="link-admin" id="abrirGuiaBtn">¿Cómo hacer tu pedido?</button>
+    <span class="footer-sep" aria-hidden="true">·</span>
+    <button class="link-admin" id="entrarAdmin">Acceso emprendedor</button>
+  </div>
 </footer>
+
+<!-- Mini guía para primeros visitantes -->
+<div class="modal" id="modalGuia" hidden>
+  <div class="caja caja-guia" role="dialog" aria-modal="true" aria-labelledby="guiaTitulo">
+    <div class="guia-top">
+      <span class="guia-paso-badge" id="guiaPasoBadge">Paso 1 de 3</span>
+      <button type="button" class="guia-saltar" id="guiaSaltar">Saltar</button>
+    </div>
+    <div class="guia-ico" id="guiaIco" aria-hidden="true">✦</div>
+    <h3 id="guiaTitulo"></h3>
+    <p class="sub" id="guiaTexto"></p>
+    <div class="guia-puntos" id="guiaPuntos"></div>
+    <div class="acciones">
+      <button type="button" class="btn-sec" id="guiaAtras" hidden>Atrás</button>
+      <button type="button" class="btn" id="guiaSiguiente">Siguiente</button>
+    </div>
+  </div>
+</div>
 
 <a class="flotante" id="btnWsp" target="_blank" rel="noopener">
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.5 8.5 0 0 1-3.8-.9L3 21l1.9-5.2A8.4 8.4 0 0 1 12 3a8.5 8.5 0 0 1 9 8.5z"/></svg>

@@ -415,4 +415,20 @@
   .reglas-codigo { background: #1e0104; border: 1px solid var(--borde); border-radius: 8px; padding: 10px; font-size: .75rem; overflow-x: auto; color: var(--oro); }
   .hero-admin-preview { width: 100%; max-height: 140px; object-fit: cover; border-radius: 10px; border: 1px solid var(--borde); }
 
+  /* Mini guía de bienvenida (primera visita) */
+  .footer-links { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .footer-sep { color: var(--borde); }
+  .caja-guia { width: min(390px, 100%); text-align: center; justify-items: center; gap: 12px; padding: 22px 20px; border-color: rgba(227,201,150,.45); }
+  .guia-top { width: 100%; display: flex; justify-content: space-between; align-items: center; }
+  .guia-paso-badge { font-size: .75rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--oro); background: rgba(227,201,150,.14); border: 1px solid rgba(227,201,150,.38); padding: 4px 10px; border-radius: 999px; }
+  .guia-saltar { color: var(--texto2); font-size: .84rem; text-decoration: underline; }
+  .guia-ico { width: 56px; height: 56px; border-radius: 16px; background: var(--hundido); border: 1px solid var(--oro); color: var(--oro); display: grid; place-items: center; font-size: 1.55rem; margin-top: 2px; }
+  .caja-guia h3 { font-size: 1.38rem; line-height: 1.2; }
+  .caja-guia .sub { max-width: 34ch; line-height: 1.5; }
+  .guia-puntos { display: flex; gap: 6px; margin: 2px 0; }
+  .guia-puntos span { width: 8px; height: 8px; border-radius: 999px; background: var(--borde); transition: .2s; }
+  .guia-puntos span.on { width: 22px; background: var(--oro); }
+  .caja-guia .acciones { width: 100%; }
+  .caja-guia .acciones.solo-uno { grid-template-columns: 1fr; }
+
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } html { scroll-behavior: auto; } }
