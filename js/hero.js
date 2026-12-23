@@ -117,9 +117,11 @@ function construirSlidesHero() {
   const fotosRespaldo = conFoto.filter(p => !usados.has(String(p.id))).concat(conFoto);
   let idxFoto = 0;
   obtenerSlidesMarca().forEach(s => {
-    const imgFinal = s.imagen || (fotosRespaldo[idxFoto++]?.imagenes?.[0] || "");
+    const prodRespaldo = !s.imagen ? fotosRespaldo[idxFoto++] : null;
+    const imgFinal = s.imagen || (prodRespaldo?.imagenes?.[0] || "");
     slides.push({
       tipo: "marca",
+      productoId: prodRespaldo?.id || null,
       etiqueta: s.etiqueta || "Louze",
       titulo: s.titulo || "Hecho para brillar contigo",
       subtitulo: s.subtitulo || "",
@@ -157,8 +159,12 @@ function renderHeroCarrusel() {
           <button type="button" class="btn" data-hero-accion="${esc(s.ctaAccion)}">${esc(s.ctaTexto)}</button>
         </div>`;
 
+    const attrVer = s.productoId
+      ? ` data-hero-ver="${s.productoId}" role="button" tabindex="0" title="Ver detalles y especificaciones"`
+      : "";
+
     const visual = s.imagen
-      ? `<div class="hero-visual">
+      ? `<div class="hero-visual"${attrVer}>
           <img src="${esc(s.imagen)}" alt="${esc(s.titulo)}" loading="${i === 0 ? "eager" : "lazy"}">
           ${s.tipo === "producto" ? `<span class="hero-precio-pill">${esc(s.precio)}</span>` : ""}
         </div>`
@@ -229,46 +235,21 @@ function htmlMiniCardLateral(p, insignia = "") {
   </article>`;
 }
 
-function htmlBloqueLateral(titulo, subtitulo, itemsHtml, idBloque, duplicar = true) {
+function htmlBloqueLateral(titulo, subtitulo, itemsHtml, idBloque) {
   return `<section class="lateral-bloque" id="${idBloque}" aria-label="${esc(titulo)}">
     <div class="lateral-head">
       <h3>${esc(titulo)}</h3>
       ${subtitulo ? `<p>${esc(subtitulo)}</p>` : ""}
     </div>
-    <div class="lateral-viewport" data-auto-rotar="${duplicar ? "1" : "0"}">
-      <div class="lateral-lista">${itemsHtml}${duplicar ? itemsHtml : ""}</div>
+    <div class="lateral-viewport">
+      <div class="lateral-lista">${itemsHtml}</div>
     </div>
   </section>`;
 }
 
 function iniciarRotacionLaterales() {
   if (rafRotacionLaterales) cancelAnimationFrame(rafRotacionLaterales);
-  const viewports = [...document.querySelectorAll(".lateral-viewport[data-auto-rotar='1']")];
-  viewports.forEach(vp => {
-    if (vp.dataset.rotBind) return;
-    vp.dataset.rotBind = "1";
-    vp.addEventListener("mouseenter", () => { vp.dataset.pausado = "1"; });
-    vp.addEventListener("mouseleave", () => { vp.dataset.pausado = "0"; });
-    vp.addEventListener("touchstart", () => { vp.dataset.pausado = "1"; }, { passive: true });
-    vp.addEventListener("touchend", () => { setTimeout(() => { vp.dataset.pausado = "0"; }, 2000); }, { passive: true });
-    vp.addEventListener("focusin", () => { vp.dataset.pausado = "1"; });
-    vp.addEventListener("focusout", () => { vp.dataset.pausado = "0"; });
-  });
-
-  const paso = () => {
-    if (!document.hidden && window.innerWidth >= 1180) {
-      viewports.forEach(vp => {
-        if (vp.dataset.pausado === "1") return;
-        const mitad = vp.scrollHeight / 2;
-        if (mitad > vp.clientHeight + 10) {
-          vp.scrollTop += 0.45;
-          if (vp.scrollTop >= mitad) vp.scrollTop -= mitad;
-        }
-      });
-    }
-    rafRotacionLaterales = requestAnimationFrame(paso);
-  };
-  rafRotacionLaterales = requestAnimationFrame(paso);
+  rafRotacionLaterales = null;
 }
 
 function renderRielesInicio() {

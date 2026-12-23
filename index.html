@@ -78,11 +78,11 @@
   <section class="hero hero-nosotros">
     <img class="logo logo-hero" alt="">
     <h1>Mis pedidos</h1>
-    <p>Los pedidos que hiciste desde este teléfono y cómo va cada uno. No necesitas cuenta ni correo.</p>
+    <p id="txtMisPedidosIntro">Los pedidos que hiciste desde este dispositivo y cómo va cada uno. No necesitas cuenta ni correo.</p>
   </section>
   <div class="pagina">
     <div class="pedidos" id="listaMisPedidos"></div>
-    <p class="sub" style="margin-top:18px">Si haces un pedido desde otro teléfono o borras los datos del navegador, ese pedido no aparece aquí. Escríbenos por WhatsApp y te ayudamos.</p>
+    <p class="sub" id="txtMisPedidosNota" style="margin-top:18px">Si haces un pedido desde otro dispositivo o borras los datos del navegador, ese pedido no aparece aquí. Escríbenos por WhatsApp y te ayudamos.</p>
   </div>
 </section>
 
@@ -421,7 +421,7 @@
 
   <form class="seccion form" id="formCodigo" hidden>
     <h3 class="titulo-seccion">Código de acceso</h3>
-    <p class="sub">Con este código entras al panel desde cualquier teléfono. Usa al menos 8 caracteres, mezclando letras y números.</p>
+    <p class="sub" id="txtClaveNota">Con este código entras al panel desde cualquier dispositivo. Usa al menos 8 caracteres, mezclando letras y números.</p>
     <input type="email" autocomplete="username" value="louzesc27@gmail.com" readonly hidden>
     <label>Código actual
       <input id="codActual" type="password" autocomplete="current-password" required>
@@ -433,7 +433,7 @@
       <input id="codNuevo2" type="password" autocomplete="new-password" minlength="8" required>
     </label>
     <button class="btn" type="submit">Cambiar código</button>
-    <button class="btn-sec" type="button" id="cerrarSesion">Cerrar sesión en este teléfono</button>
+    <button class="btn-sec" type="button" id="cerrarSesion">Cerrar sesión en este dispositivo</button>
   </form>
 </section>
 

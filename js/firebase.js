@@ -317,7 +317,7 @@ function pintarMisPedidos(lista) {
         <a class="btn-sec" href="https://wa.me/${datos.tienda.whatsapp}?text=${encodeURIComponent(consulta)}" target="_blank" rel="noopener">WhatsApp</a>
       </div>
     </article>`;
-  }).join("") || `<p class="vacio">Aún no has hecho pedidos desde este teléfono.</p>
+  }).join("") || `<p class="vacio">Aún no has hecho pedidos desde ${typeof textoDispositivo === "function" ? textoDispositivo().este : "este dispositivo"}.</p>
     <a class="btn" href="#tienda">Ir a la tienda</a>`;
 }
 $("#listaMisPedidos").addEventListener("click", e => {
@@ -1140,7 +1140,7 @@ $("#cerrarSesion").onclick = async () => {
     await Au.signOut(auth);
   } catch (e) {}
   $("#salirAdmin").click();
-  aviso("Sesión cerrada en este teléfono");
+  aviso(`Sesión cerrada en ${typeof textoDispositivo === "function" ? textoDispositivo().este : "este dispositivo"}`);
 };
 
 // Cargar productos, zonas, tasas, catálogos de Oro y Plata y datos de la empresa desde Firebase en 1 sola lectura cada uno al iniciar la página

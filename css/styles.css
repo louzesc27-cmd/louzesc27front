@@ -138,18 +138,19 @@
 
   /* Panel del emprendedor */
   .admin { position: fixed; inset: 0; z-index: 35; background: var(--fondo); overflow-y: auto; }
-  .admin-top { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; background: var(--hundido); border-bottom: 1px solid var(--borde); }
+  .admin-top { position: sticky; top: 0; z-index: 2; display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; background: var(--hundido); border-bottom: 1px solid var(--borde); }
   .admin-top h2 { font-family: "Marcellus", serif; font-weight: 400; font-size: 1.35rem; color: var(--oro); }
   .admin-top button { text-decoration: underline; font-size: .9rem; }
-  .tabs { display: flex; gap: 8px; max-width: 720px; margin: 0 auto; padding: 14px 16px; overflow-x: auto; scrollbar-width: none; }
-  .seccion { max-width: 720px; margin: 0 auto; padding: 0 16px 40px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .tabs { display: flex; gap: 8px; max-width: 1120px; margin: 0 auto; padding: 12px; overflow-x: auto; scrollbar-width: none; }
+  @media (min-width: 720px) { .tabs { flex-wrap: wrap; overflow-x: visible; } }
+  .seccion { max-width: 1120px; margin: 0 auto; padding: 0 12px 36px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .seccion.form { margin-top: 0; }
   .lista { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
-  .fila-admin { display: flex; gap: 10px; align-items: center; padding: 10px; background: var(--superficie); border: 1px solid var(--borde); border-radius: 12px; }
-  .fila-admin .mini { width: 48px; height: 48px; }
-  .fila-admin input { min-width: 0; padding: 10px; border: 1px solid var(--borde); border-radius: 8px; background: var(--hundido); }
+  .fila-admin { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px; background: var(--superficie); border: 1px solid var(--borde); border-radius: 12px; }
+  .fila-admin .mini { width: 48px; height: 48px; flex: none; }
+  .fila-admin input { flex: 1 1 150px; min-width: 0; padding: 9px 10px; border: 1px solid var(--borde); border-radius: 8px; background: var(--hundido); }
   .vista { width: 96px; height: 96px; border-radius: 12px; object-fit: cover; }
-  .fila-admin select { min-width: 0; padding: 10px; border: 1px solid var(--borde); border-radius: 8px; background: var(--hundido); }
+  .fila-admin select { flex: 1 1 130px; min-width: 0; padding: 9px 10px; border: 1px solid var(--borde); border-radius: 8px; background: var(--hundido); }
   .grupo { display: grid; gap: 10px; }
   .sub.destacado { color: var(--oro); font-size: .95rem; font-weight: 700; }
   .datos-pago { display: grid; gap: 8px; padding: 12px 14px; background: var(--hundido); border: 1px solid var(--borde); border-radius: 12px; }
@@ -271,8 +272,10 @@
     background: linear-gradient(100deg, #c9a66b 0%, #fbf0d3 48%, #e3c996 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
   .hero-copy p { color: var(--crema); opacity: .9; max-width: 44ch; font-size: .96rem; }
   .hero-ctas { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
-  .hero-visual { position: relative; width: min(260px, 78%); aspect-ratio: 1; justify-self: center; border-radius: 18px; overflow: hidden; border: 1px solid rgba(227,201,150,.45); box-shadow: 0 18px 40px rgba(0,0,0,.45); background: var(--sin-foto); display: grid; place-items: center; }
-  .hero-visual img { width: 100%; height: 100%; object-fit: cover; }
+  .hero-visual { position: relative; width: min(300px, 86%); height: 290px; justify-self: center; border-radius: 18px; overflow: hidden; border: 1px solid rgba(227,201,150,.45); box-shadow: 0 18px 40px rgba(0,0,0,.45); background: radial-gradient(circle at 50% 40%, rgba(110,18,34,.68), rgba(32,1,5,.92)); padding: 8px; display: grid; place-items: center; }
+  .hero-visual[data-hero-ver] { cursor: pointer; transition: transform .22s ease, border-color .22s ease; }
+  .hero-visual[data-hero-ver]:hover { transform: translateY(-2px); border-color: var(--oro); }
+  .hero-visual img { width: 100%; height: 100%; object-fit: contain; border-radius: 12px; }
   .hero-visual-logo { background: radial-gradient(circle at 50% 45%, #661222 0%, #2c0207 80%); padding: 28px; }
   .hero-visual-logo img { object-fit: contain; width: 78%; height: 78%; }
   .hero-precio-pill { position: absolute; right: 10px; bottom: 10px; padding: 6px 12px; border-radius: 999px; background: var(--oro); color: var(--fondo); font-weight: 800; font-size: .88rem; box-shadow: 0 4px 12px rgba(0,0,0,.4); }
@@ -286,38 +289,27 @@
   .hero-redes-bar { display: flex; justify-content: center; margin-top: 4px; }
   .hero-redes-bar .redes { margin-top: 10px; }
 
-  /* Layout 3 columnas: laterales verticales rotativos + buscador y catálogo centrados */
-  .tienda-layout { max-width: 1460px; margin: 14px auto 32px; padding: 0 16px; display: grid; gap: 20px; grid-template-columns: 1fr; align-items: start; }
+  /* Catálogo centrado arriba + bloques destacados deslizables al final (igual en teléfono y PC) */
+  .tienda-layout { max-width: 1200px; margin: 14px auto 32px; padding: 0 16px; display: grid; gap: 20px; grid-template-columns: 1fr; align-items: start; }
   .centro-catalogo { order: 1; min-width: 0; }
   .centro-catalogo .filtros { max-width: none; margin: 0; padding: 0 0 14px; }
-  .centro-catalogo .grid { max-width: none; margin: 0; padding: 0 0 24px; }
+  .centro-catalogo .grid { max-width: none; margin: 0; padding: 0 0 12px; }
   .lateral { display: grid; gap: 16px; min-width: 0; }
   .lateral-izq { order: 2; }
   .lateral-der { order: 3; }
-  @media (min-width: 1180px) {
-    .tienda-layout { grid-template-columns: 224px minmax(0, 1fr) 224px; padding: 0 20px; }
-    .lateral-izq { order: 1; position: sticky; top: 82px; }
-    .centro-catalogo { order: 2; }
-    .lateral-der { order: 3; position: sticky; top: 82px; }
+  @media (min-width: 900px) {
     .centro-catalogo .grid { grid-template-columns: repeat(3, 1fr); }
   }
-  @media (min-width: 1440px) {
-    .tienda-layout { grid-template-columns: 238px minmax(0, 1fr) 238px; }
+  @media (min-width: 1180px) {
     .centro-catalogo .grid { grid-template-columns: repeat(4, 1fr); }
   }
-  .lateral-bloque { background: var(--superficie); border: 1px solid var(--borde); border-radius: 16px; padding: 12px; display: grid; gap: 10px; overflow: hidden; }
+  .lateral-bloque { background: var(--superficie); border: 1px solid var(--borde); border-radius: 16px; padding: 14px; display: grid; gap: 10px; overflow: hidden; }
   .lateral-head { display: grid; gap: 2px; border-bottom: 1px solid var(--borde); padding-bottom: 8px; }
-  .lateral-head h3 { font-family: "Marcellus", serif; font-weight: 400; font-size: 1.05rem; color: var(--oro); line-height: 1.2; }
-  .lateral-head p { font-size: .76rem; color: var(--texto2); }
-  .lateral-viewport { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; padding-bottom: 4px; }
-  .lateral-viewport::-webkit-scrollbar { display: none; }
-  .lateral-lista { display: flex; gap: 10px; }
-  @media (min-width: 1180px) {
-    .lateral-viewport { display: block; max-height: 350px; overflow-y: auto; overflow-x: hidden; scroll-snap-type: none; padding-bottom: 0; }
-    .lateral-lista { display: flex; flex-direction: column; gap: 10px; }
-  }
-  .lat-card { flex: 0 0 156px; scroll-snap-align: start; background: var(--hundido); border: 1px solid var(--borde); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
-  @media (min-width: 1180px) { .lat-card { flex: none; width: 100%; } }
+  .lateral-head h3 { font-family: "Marcellus", serif; font-weight: 400; font-size: 1.08rem; color: var(--oro); line-height: 1.2; }
+  .lateral-head p { font-size: .78rem; color: var(--texto2); }
+  .lateral-viewport { display: flex; gap: 12px; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--borde) transparent; scroll-snap-type: x proximity; padding-bottom: 6px; }
+  .lateral-lista { display: flex; gap: 12px; }
+  .lat-card { flex: 0 0 168px; scroll-snap-align: start; background: var(--hundido); border: 1px solid var(--borde); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
   .lat-foto { position: relative; aspect-ratio: 4/3; background: var(--sin-foto); display: grid; place-items: center; cursor: zoom-in; overflow: hidden; }
   .lat-foto img { width: 100%; height: 100%; object-fit: cover; transition: transform .3s ease; }
   .lat-card:hover .lat-foto img { transform: scale(1.04); }
@@ -325,8 +317,7 @@
   .lat-info .nombre { font-size: .82rem; font-weight: 600; color: var(--crema); line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .lat-info .precio { font-size: .82rem; color: var(--oro); font-weight: 700; }
   .lat-btn { padding: 6px 8px; font-size: .76rem; border-radius: 8px; margin-top: 2px; }
-  .lat-cat-card { flex: 0 0 142px; scroll-snap-align: start; background: var(--hundido); border: 1px solid var(--borde); border-radius: 12px; padding: 8px; display: grid; grid-template-columns: 44px 1fr; gap: 8px; align-items: center; text-align: left; }
-  @media (min-width: 1180px) { .lat-cat-card { flex: none; width: 100%; } }
+  .lat-cat-card { flex: 0 0 162px; scroll-snap-align: start; background: var(--hundido); border: 1px solid var(--borde); border-radius: 12px; padding: 8px; display: grid; grid-template-columns: 44px 1fr; gap: 8px; align-items: center; text-align: left; }
   .lat-cat-card:hover { border-color: var(--oro); }
   .lat-cat-foto { width: 44px; height: 44px; border-radius: 8px; overflow: hidden; background: var(--sin-foto); display: grid; place-items: center; font-family: "Marcellus", serif; color: var(--oro); font-size: .72rem; }
   .lat-cat-foto img { width: 100%; height: 100%; object-fit: cover; }

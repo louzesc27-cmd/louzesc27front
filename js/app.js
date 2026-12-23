@@ -2217,5 +2217,34 @@ function mostrarVista() {
   else if (cambio) window.scrollTo({ top: 0, behavior: "instant" });
   if (destino === "admin" && typeof pedirClave === "function") pedirClave();
 }
+function esDispositivoMovil() {
+  const chMobile = navigator.userAgentData && typeof navigator.userAgentData.mobile === "boolean"
+    ? navigator.userAgentData.mobile
+    : null;
+  if (chMobile !== null) return chMobile;
+  const uaMovil = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile/i.test(navigator.userAgent || "");
+  const tactilChico = window.matchMedia && window.matchMedia("(pointer: coarse)").matches && window.innerWidth <= 900;
+  return uaMovil || tactilChico;
+}
+
+function textoDispositivo() {
+  return esDispositivoMovil()
+    ? { este: "este teléfono", otro: "otro teléfono", cualquiera: "cualquier teléfono o computadora" }
+    : { este: "esta computadora", otro: "otra computadora o teléfono", cualquiera: "cualquier computadora o teléfono" };
+}
+
+function aplicarTextosDispositivo() {
+  const d = textoDispositivo();
+  const intro = $("#txtMisPedidosIntro");
+  if (intro) intro.textContent = `Los pedidos que hiciste desde ${d.este} y cómo va cada uno. No necesitas cuenta ni correo.`;
+  const nota = $("#txtMisPedidosNota");
+  if (nota) nota.textContent = `Si haces un pedido desde ${d.otro} o borras los datos del navegador, ese pedido no aparece aquí. Escríbenos por WhatsApp y te ayudamos.`;
+  const claveNota = $("#txtClaveNota");
+  if (claveNota) claveNota.textContent = `Con este código entras al panel desde ${d.cualquiera}. Usa al menos 8 caracteres, mezclando letras y números.`;
+  const btnCerrar = $("#cerrarSesion");
+  if (btnCerrar) btnCerrar.textContent = `Cerrar sesión en ${d.este}`;
+}
+
 window.addEventListener("hashchange", mostrarVista);
+aplicarTextosDispositivo();
 mostrarVista();

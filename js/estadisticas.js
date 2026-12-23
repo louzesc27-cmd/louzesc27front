@@ -367,7 +367,7 @@ function renderEstadisticas() {
   const avisoReglas = (visitasPermisoFaltante || contabilidadPermisoFaltante) ? `
     <div class="stats-aviso-reglas">
       <strong>Permisos pendientes en Firebase Console</strong>
-      <p class="sub">Para que el contador de visitas global y el correlativo automático de recibos de pago funcionen desde cualquier teléfono, agrega estas reglas en Firestore Rules:</p>
+      <p class="sub">Para que el contador de visitas global y el correlativo automático de recibos de pago funcionen desde cualquier dispositivo, agrega estas reglas en Firestore Rules:</p>
       <pre class="reglas-codigo" id="snippetReglasFirestore">match /visitas/resumen {
   allow read: if request.auth != null &amp;&amp; request.auth.token.email == "louzesc27@gmail.com";
   allow create, update: if request.auth != null &amp;&amp; request.resource.data.dias is map;
