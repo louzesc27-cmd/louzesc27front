@@ -20,6 +20,7 @@
 
   /* Encabezado */
   .top { position: sticky; top: 0; z-index: 15; display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: rgba(64,3,10,.95); backdrop-filter: blur(8px); border-bottom: 1px solid var(--borde); }
+  @media (min-width: 720px) { .top { padding: 12px max(28px, calc((100% - 1168px) / 2)); } }
   .top-izq { display: flex; align-items: center; gap: 10px; min-width: 0; }
   .btn-menu { width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--borde); background: var(--hundido); color: var(--oro); display: grid; place-items: center; flex: none; }
   .btn-menu[aria-expanded="true"] { border-color: var(--oro); background: var(--superficie); }
