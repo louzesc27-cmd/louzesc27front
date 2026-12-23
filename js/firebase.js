@@ -408,18 +408,23 @@ async function cargarCostosNube() {
     const { F, auth, db } = await nube();
     if (auth.currentUser?.email !== CORREO_DUENA) return null;
     const snap = await conTiempo(F.getDoc(F.doc(db, "contabilidad", "costos")), 12000);
-    if (snap.exists() && snap.data()?.mapa) {
-      const mapa = snap.data().mapa;
-      (datos.productos || []).forEach(p => {
-        const c = Number(mapa[String(p.id)]);
-        if (Number.isFinite(c) && c > 0) p.costo = c;
-      });
-      guardarDatos();
+    if (snap.exists()) {
+      const d = snap.data() || {};
+      if (d.mapa) {
+        (datos.productos || []).forEach(p => {
+          const c = Number(d.mapa[String(p.id)]);
+          if (Number.isFinite(c) && c > 0) p.costo = c;
+        });
+        guardarDatos();
+      }
+      if (Array.isArray(d.gastos) && typeof establecerGastosOperativos === "function") {
+        establecerGastosOperativos(d.gastos, false);
+      }
       if (typeof renderAdminProductos === "function" && $("#panelAdmin") && !$("#panelAdmin").hidden) {
         renderAdminProductos();
       }
       if (typeof renderEstadisticas === "function") renderEstadisticas();
-      return mapa;
+      return d.mapa || {};
     }
   } catch (e) {
     if (String(e?.code || "").includes("permission") && typeof contabilidadPermisoFaltante !== "undefined") {
@@ -832,13 +837,64 @@ async function consultarAgenteIA(mensaje, contexto = {}) {
 // ---------- Acceso emprendedor ----------
 // Entra con su código seguro (es la contraseña de louzesc27@gmail.com en Firebase).
 // En su teléfono queda la sesión abierta hasta que toque "Cerrar sesión".
+const CLAVE_INTENTOS_PIN = "louze-pin-intentos";
+const MAX_INTENTOS_PIN = 3;
+const BLOQUEO_PIN_MS = 15 * 60 * 1000;
+
+function leerEstadoPin() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(CLAVE_INTENTOS_PIN) || "{}");
+    const hasta = Number(raw.bloqueadoHasta) || 0;
+    if (hasta && Date.now() >= hasta) {
+      localStorage.removeItem(CLAVE_INTENTOS_PIN);
+      return { fallos: 0, bloqueadoHasta: 0 };
+    }
+    return { fallos: Number(raw.fallos) || 0, bloqueadoHasta: hasta };
+  } catch (e) {
+    return { fallos: 0, bloqueadoHasta: 0 };
+  }
+}
+
+function guardarEstadoPin(st) {
+  try { localStorage.setItem(CLAVE_INTENTOS_PIN, JSON.stringify(st)); } catch (e) {}
+}
+
+function limpiarFallosPin() {
+  try { localStorage.removeItem(CLAVE_INTENTOS_PIN); } catch (e) {}
+}
+
+function actualizarUiBloqueoPin() {
+  const st = leerEstadoPin();
+  const restante = st.bloqueadoHasta - Date.now();
+  const input = $("#pin");
+  const boton = $("#formPin [type=submit]");
+  const err = $("#errorPin");
+  if (restante > 0) {
+    const mins = Math.max(1, Math.ceil(restante / 60000));
+    if (input) input.disabled = true;
+    if (boton) boton.disabled = true;
+    if (err) {
+      err.textContent = `Acceso bloqueado por ${MAX_INTENTOS_PIN} intentos fallidos. Intenta de nuevo en ${mins} ${mins === 1 ? "minuto" : "minutos"}.`;
+      err.hidden = false;
+    }
+    return true;
+  }
+  if (input) input.disabled = false;
+  if (boton) boton.disabled = false;
+  return false;
+}
+
 function pedirClave() {
   $("#pin").value = "";
   $("#errorPin").hidden = true;
   $("#modalPin").hidden = false;
-  $("#pin").focus();
-  nube().then(({ auth }) => {   // si ya entró antes en este teléfono, pasa directo
-    if (esDuena(auth.currentUser) && !$("#modalPin").hidden) abrirPanel();
+  const bloqueado = actualizarUiBloqueoPin();
+  if (!bloqueado) $("#pin").focus();
+  nube().then(({ auth }) => {   // si ya entró antes, pasa directo
+    if (esDuena(auth.currentUser) && !$("#modalPin").hidden) {
+      limpiarFallosPin();
+      abrirPanel();
+    }
   }).catch(() => {});
 }
 
@@ -857,20 +913,38 @@ $("#entrarAdmin").onclick = pedirClave;
 $("#cancelarPin").onclick = () => $("#modalPin").hidden = true;
 
 alEnviar($("#formPin"), async () => {
+  if (actualizarUiBloqueoPin()) return;
   const boton = $("#formPin [type=submit]");
   if (boton.disabled) return;
   boton.disabled = true;
   boton.textContent = "Entrando…";
   $("#errorPin").hidden = true;
+  let bloqueadoAhora = false;
   try {
     const { Au, auth } = await nube();
     await conTiempo(Au.signInWithEmailAndPassword(auth, CORREO_DUENA, $("#pin").value), 20000);
+    limpiarFallosPin();
     abrirPanel();
   } catch (e) {
-    $("#errorPin").textContent = errorAcceso(e);
-    $("#errorPin").hidden = false;
+    const c = String(e?.code || "");
+    if (/invalid-credential|wrong-password|user-not-found|invalid-login|missing-password/.test(c)) {
+      const prev = leerEstadoPin();
+      const fallos = prev.fallos + 1;
+      if (fallos >= MAX_INTENTOS_PIN) {
+        guardarEstadoPin({ fallos, bloqueadoHasta: Date.now() + BLOQUEO_PIN_MS });
+        bloqueadoAhora = actualizarUiBloqueoPin();
+      } else {
+        guardarEstadoPin({ fallos, bloqueadoHasta: 0 });
+        const quedan = MAX_INTENTOS_PIN - fallos;
+        $("#errorPin").textContent = `Código incorrecto. Te ${quedan === 1 ? "queda 1 intento" : `quedan ${quedan} intentos`}.`;
+        $("#errorPin").hidden = false;
+      }
+    } else {
+      $("#errorPin").textContent = errorAcceso(e);
+      $("#errorPin").hidden = false;
+    }
   } finally {
-    boton.disabled = false;
+    if (!bloqueadoAhora) boton.disabled = false;
     boton.textContent = "Entrar";
   }
 });

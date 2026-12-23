@@ -263,6 +263,17 @@ function calcularEstadisticas(pedidos, periodo) {
   const pagosLista = Object.values(porPago).sort((a, b) => b.totalCop - a.totalCop);
   const serieLista = Object.entries(serie).sort(([a], [b]) => a.localeCompare(b)).slice(-14);
 
+  // Gastos operativos (publicidad, packing, insumos, etc.) dentro del período seleccionado
+  const gastosLista = obtenerGastosOperativos()
+    .filter(g => {
+      const ms = g.fecha ? new Date(`${g.fecha}T12:00:00-04:00`).getTime() : 0;
+      return ms >= rango.inicioMs && ms <= rango.finMs;
+    })
+    .sort((a, b) => String(b.fecha || "").localeCompare(String(a.fecha || "")));
+  const gastosOperativosCop = gastosLista.reduce((s, g) => s + (Number(g.monto) || 0), 0);
+  const tieneEgresos = tieneCostos || gastosOperativosCop > 0;
+  const balanceNetoCop = tieneEgresos ? (subtotalCop - costoEstimadoCop - gastosOperativosCop) : null;
+
   return {
     rango,
     pedidosTotal: enRango.length,
@@ -274,7 +285,9 @@ function calcularEstadisticas(pedidos, periodo) {
     subtotalCop,
     deliveryCop,
     costoEstimadoCop,
-    gananciaNetaCop: tieneCostos ? Math.max(0, subtotalCop - costoEstimadoCop) : null,
+    gastosOperativosCop,
+    gastosLista,
+    gananciaNetaCop: balanceNetoCop,
     ticketPromedioCop: validos.length ? Math.round(ventasCop / validos.length) : 0,
     unidadesVendidas,
     pagosLista,
@@ -282,6 +295,42 @@ function calcularEstadisticas(pedidos, periodo) {
     serieLista,
     pedidosLista: validos,
   };
+}
+
+// ---------- Gastos operativos (Publicidad, Packing, Insumos…) guardados en contabilidad/costos ----------
+const CLAVE_GASTOS_LOCAL = "louze-gastos-operativos";
+let gastosOperativosCache = (() => {
+  try {
+    const arr = JSON.parse(localStorage.getItem(CLAVE_GASTOS_LOCAL) || "[]");
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) {
+    return [];
+  }
+})();
+
+function obtenerGastosOperativos() {
+  return Array.isArray(gastosOperativosCache) ? gastosOperativosCache : [];
+}
+
+function establecerGastosOperativos(lista, sincronizar = false) {
+  gastosOperativosCache = Array.isArray(lista) ? lista : [];
+  try { localStorage.setItem(CLAVE_GASTOS_LOCAL, JSON.stringify(gastosOperativosCache)); } catch (e) {}
+  if (sincronizar) guardarGastosNube(gastosOperativosCache);
+}
+
+async function guardarGastosNube(lista = gastosOperativosCache) {
+  try {
+    const { F, auth, db } = await nube();
+    if (auth.currentUser?.email !== CORREO_DUENA) return false;
+    await conTiempo(F.setDoc(F.doc(db, "contabilidad", "costos"), {
+      gastos: lista,
+      actualizado: F.serverTimestamp(),
+    }, { merge: true }), 15000);
+    return true;
+  } catch (e) {
+    if (String(e?.code || "").includes("permission")) contabilidadPermisoFaltante = true;
+    return false;
+  }
 }
 
 // Calcula los productos más vendidos (últimos 30 días + histórico) y los guarda en empresa/datos para el Hero Netflix
@@ -410,9 +459,9 @@ match /contabilidad/costos {
         <span>Cobrado por envíos (delivery): ${dinero(st.deliveryCop)}</span>
       </div>
       <div class="kpi-card">
-        <small>${st.gananciaNetaCop !== null ? "Ganancia neta est." : "Costos de producto"}</small>
-        <strong>${st.gananciaNetaCop !== null ? dinero(st.gananciaNetaCop) : "Sin costos"}</strong>
-        <span>${st.gananciaNetaCop !== null ? `Costo: ${dinero(st.costoEstimadoCop)}` : "Agrega costo en Productos"}</span>
+        <small>${st.gananciaNetaCop !== null ? "Balance neto est." : "Costos y gastos"}</small>
+        <strong>${st.gananciaNetaCop !== null ? dinero(st.gananciaNetaCop) : "Sin registros"}</strong>
+        <span>${st.gananciaNetaCop !== null ? `Costos prod.: ${dinero(st.costoEstimadoCop)} · Gastos: ${dinero(st.gastosOperativosCop)}` : "Agrega costos o gastos abajo"}</span>
       </div>
     </div>
 
@@ -489,6 +538,39 @@ match /contabilidad/costos {
             </div>`;
           }).join("")}
         </div>` : `<p class="sub">Aún no hay productos vendidos en este período.</p>`}
+    </div>
+
+    <div class="stats-bloque">
+      <div class="stats-bloque-head">
+        <h3>Gastos adicionales (${esc(st.rango.etiqueta)})</h3>
+        <span class="badge-privacidad">Total: ${dinero(st.gastosOperativosCop)}</span>
+      </div>
+      <p class="sub">Registra publicidad, packing, insumos u otros gastos para descontarlos automáticamente de tu balance neto.</p>
+      <div class="gastos-form" id="formGastoOp">
+        <input type="date" id="gastoFecha" value="${esc(fechaLocalVE())}" aria-label="Fecha del gasto">
+        <select id="gastoCategoria" aria-label="Categoría del gasto">
+          <option value="Publicidad">Publicidad</option>
+          <option value="Packing">Packing</option>
+          <option value="Insumos">Insumos</option>
+          <option value="Envíos">Envíos</option>
+          <option value="Servicios">Servicios</option>
+          <option value="Otros">Otros</option>
+        </select>
+        <input type="text" id="gastoDesc" placeholder="Ej: Bolsitas, tarjetas, pauta IG…" aria-label="Descripción">
+        <input type="number" id="gastoMonto" min="1" step="100" placeholder="Monto COP" aria-label="Monto en COP">
+        <button type="button" class="btn btn-mini" id="btnAgregarGasto">+ Agregar gasto</button>
+      </div>
+      ${st.gastosLista.length ? `
+        <div class="stats-facturas-lista">
+          ${st.gastosLista.map(g => `
+            <div class="fila-admin factura-row">
+              <div class="item-info">
+                <div class="nombre"><strong>${esc(g.categoria || "Gasto")}</strong>${g.descripcion ? ` · ${esc(g.descripcion)}` : ""}</div>
+                <small>${esc(g.fecha || "")} · <strong style="color:var(--oro)">${dinero(num(g.monto))}</strong></small>
+              </div>
+              <button type="button" class="btn-sec btn-mini peligro" data-borrar-gasto="${esc(g.id)}" aria-label="Eliminar gasto">Quitar</button>
+            </div>`).join("")}
+        </div>` : `<p class="sub">No hay gastos adicionales registrados en este período.</p>`}
     </div>
 
     <div class="stats-bloque">
@@ -644,13 +726,14 @@ function exportarGoogleSheets() {
     { celdas: [{ v: "Promedio por pedido (ticket)", s: 5 }, { v: Math.round(st.ticketPromedioCop), s: 7 }, { v: `${st.unidadesVendidas} piezas vendidas`, s: 5 }, { v: "Total cobrado ÷ pedidos cobrados", s: 5 }] },
     { celdas: [{ v: "Total solo productos (COP)", s: 4 }, { v: Math.round(st.subtotalCop), s: 6 }, { v: "Subtotal de mercancía", s: 4 }, { v: "", s: 4 }] },
     { celdas: [{ v: "Total cobrado por delivery (COP)", s: 5 }, { v: Math.round(st.deliveryCop), s: 7 }, { v: "Suma de envíos cobrados", s: 5 }, { v: "Retiro en punto de encuentro = 0", s: 5 }] },
-    { celdas: [{ v: "Visitas únicas (Hoy / Sem / Mes / Año)", s: 4 }, { v: vis.mes.unicos, s: 6 }, { v: `Hoy: ${vis.hoy.unicos} · Sem: ${vis.semana.unicos} · Año: ${vis.anio.unicos}`, s: 4 }, { v: "IP enmascarada · sin datos personales", s: 4 }] },
+    { celdas: [{ v: "Gastos adicionales (Publicidad, Packing…)", s: 4 }, { v: Math.round(st.gastosOperativosCop), s: 6 }, { v: `${st.gastosLista.length} gastos registrados`, s: 4 }, { v: st.gananciaNetaCop !== null ? `Balance neto est.: ${dinero(st.gananciaNetaCop)}` : "Sin costos de producto", s: 4 }] },
+    { celdas: [{ v: "Visitas únicas (Hoy / Sem / Mes / Año)", s: 5 }, { v: vis.mes.unicos, s: 7 }, { v: `Hoy: ${vis.hoy.unicos} · Sem: ${vis.semana.unicos} · Año: ${vis.anio.unicos}`, s: 5 }, { v: "IP enmascarada · sin datos personales", s: 5 }] },
     { celdas: [] },
     { alto: 22, celdas: [{ v: "DESGLOSE POR MÉTODO DE PAGO Y MONEDA", s: 2 }, { v: "", s: 2 }, { v: "", s: 2 }, { v: "", s: 2 }] },
     { alto: 22, celdas: [{ v: "Método", s: 3 }, { v: "Pedidos", s: 3 }, { v: "Cobrado en moneda", s: 3 }, { v: "Equivalente COP", s: 3 }] },
   ];
 
-  const mergesResumen = ["A1:D1", "A2:B2", "C2:D2", "A11:D11"];
+  const mergesResumen = ["A1:D1", "A2:B2", "C2:D2", "A12:D12"];
 
   st.pagosLista.forEach((r, idx) => {
     const stTxt = idx % 2 === 0 ? 4 : 5;
@@ -1031,6 +1114,26 @@ function inicializarEstadisticasUI() {
     if (btnFac) {
       const p = (pedidosDuena || []).find(x => x.id === btnFac.dataset.verFactura);
       if (p) abrirModalFactura(p);
+      return;
+    }
+    if (e.target.id === "btnAgregarGasto") {
+      const fecha = $("#gastoFecha")?.value || fechaLocalVE();
+      const categoria = $("#gastoCategoria")?.value || "Otros";
+      const descripcion = ($("#gastoDesc")?.value || "").trim();
+      const monto = Math.round(Number($("#gastoMonto")?.value || 0));
+      if (!Number.isFinite(monto) || monto <= 0) return aviso("Escribe un monto válido en COP.");
+      const nuevo = { id: `g-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, fecha, categoria, descripcion, monto };
+      establecerGastosOperativos([nuevo, ...obtenerGastosOperativos()], true);
+      aviso(`Gasto de ${dinero(monto)} guardado en contabilidad`);
+      renderEstadisticas();
+      return;
+    }
+    const btnBorrarGasto = e.target.closest("[data-borrar-gasto]");
+    if (btnBorrarGasto) {
+      const idG = btnBorrarGasto.dataset.borrarGasto;
+      establecerGastosOperativos(obtenerGastosOperativos().filter(g => g.id !== idG), true);
+      aviso("Gasto eliminado");
+      renderEstadisticas();
       return;
     }
     if (e.target.id === "btnExportarCierrePdf") return exportarCierrePdf();

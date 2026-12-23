@@ -411,6 +411,8 @@
   .rank-bar { height: 7px; border-radius: 999px; background: var(--hundido); overflow: hidden; }
   .rank-bar div { height: 100%; background: var(--oro); border-radius: 999px; }
   .stats-facturas-lista { display: grid; gap: 8px; max-height: 360px; overflow-y: auto; }
+  .gastos-form { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); align-items: center; }
+  .gastos-form input, .gastos-form select { min-width: 0; padding: 9px 10px; border: 1px solid var(--borde); border-radius: 8px; background: var(--hundido); font-size: .86rem; }
   .stats-aviso-reglas { background: var(--hundido); border: 1px solid var(--oro); border-radius: 12px; padding: 12px; display: grid; gap: 8px; }
   .reglas-codigo { background: #1e0104; border: 1px solid var(--borde); border-radius: 8px; padding: 10px; font-size: .75rem; overflow-x: auto; color: var(--oro); }
   .hero-admin-preview { width: 100%; max-height: 140px; object-fit: cover; border-radius: 10px; border: 1px solid var(--borde); }
