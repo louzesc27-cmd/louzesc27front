@@ -2410,18 +2410,46 @@ function inicializarGuiaBienvenida() {
 function inicializarDecoracionNavidad() {
   if (document.getElementById("nieveNavidad")) return;
 
-  // Guirnaldas de luces cálidas en los laterales
+  // Guirnaldas navideñas con cable ondulado, casquillos dorados, bombillos en gota y destellos
   const colores = ["oro", "rojo", "crema", "verde"];
+  const esMovil = window.innerWidth < 640;
   ["izq", "der"].forEach((lado, lIdx) => {
     const tira = document.createElement("div");
     tira.className = `luces-navidad ${lado}`;
     tira.setAttribute("aria-hidden", "true");
-    const total = window.innerWidth < 640 ? 9 : 13;
+    const espejo = lado === "der" ? ' transform="scale(-1,1) translate(-44,0)"' : "";
+    tira.innerHTML = `<svg class="guirnalda-cable" viewBox="0 0 44 600" preserveAspectRatio="none">
+      <g${espejo}>
+        <path d="M18 0 Q34 50 18 100 T18 200 T18 300 T18 400 T18 500 T18 600" fill="none" stroke="rgba(227,201,150,.48)" stroke-width="1.6"/>
+        <path d="M22 0 Q10 50 22 100 T22 200 T22 300 T22 400 T22 500 T22 600" fill="none" stroke="rgba(62,196,124,.32)" stroke-width="1.3" stroke-dasharray="6 5"/>
+      </g>
+    </svg>`;
+    const total = esMovil ? 8 : 11;
     for (let i = 0; i < total; i++) {
+      const item = document.createElement("div");
+      item.className = "luz-nav-item";
+      const onda = i % 2 === 0 ? 1 : -1;
+      const dir = lado === "izq" ? 1 : -1;
+      item.style.setProperty("--desp", `${(esMovil ? 2 : 5) * onda * dir}px`);
+      item.style.setProperty("--ang", `${(esMovil ? 10 : 18) * onda * dir}deg`);
+
+      const casquillo = document.createElement("span");
+      casquillo.className = "luz-casquillo";
       const foco = document.createElement("span");
       foco.className = `luz-nav ${colores[(i + lIdx * 2) % colores.length]}`;
-      foco.style.animationDelay = `${((i * 0.37 + lIdx * 0.9) % 2.4).toFixed(2)}s`;
-      tira.appendChild(foco);
+      foco.style.animationDelay = `${((i * 0.42 + lIdx * 0.95) % 2.6).toFixed(2)}s`;
+
+      item.appendChild(casquillo);
+      item.appendChild(foco);
+
+      if (i % 3 === 1) {
+        const est = document.createElement("span");
+        est.className = "estrella-nav";
+        est.textContent = "✦";
+        est.style.animationDelay = `${((i * 0.55) % 3).toFixed(2)}s`;
+        item.appendChild(est);
+      }
+      tira.appendChild(item);
     }
     document.body.appendChild(tira);
   });

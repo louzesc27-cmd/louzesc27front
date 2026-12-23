@@ -452,23 +452,39 @@
   .guia-botones { display: flex; gap: 8px; margin-left: auto; }
   .guia-foco { position: relative; z-index: 12; outline: 2.5px solid var(--oro) !important; outline-offset: 4px; box-shadow: 0 0 0 6px rgba(227,201,150,.22), 0 0 28px rgba(227,201,150,.35) !important; border-radius: 14px; transition: box-shadow .25s ease; }
 
-  /* Decoración navideña (gorro en logo, luces laterales y copos de nieve) */
+  /* Decoración navideña (gorro en logo, guirnaldas de luces laterales y copos de nieve) */
   .logo-wrap { position: relative; display: inline-flex; align-items: center; }
   .gorro-navidad { position: absolute; top: -11px; left: -7px; width: 25px; height: 21px; transform: rotate(-16deg); filter: drop-shadow(0 2px 3px rgba(0,0,0,.45)); pointer-events: none; }
-  .luces-navidad { position: fixed; top: 68px; bottom: 16px; width: 18px; z-index: 8; pointer-events: none; display: flex; flex-direction: column; justify-content: space-around; align-items: center; }
-  .luces-navidad::before { content: ""; position: absolute; top: 0; bottom: 0; width: 1.5px; background: linear-gradient(180deg, transparent, rgba(227,201,150,.32), transparent); }
-  .luces-navidad.izq { left: 6px; }
-  .luces-navidad.der { right: 6px; }
-  .luz-nav { width: 8px; height: 11px; border-radius: 50% 50% 45% 45%; position: relative; animation: parpadeoLuz 2.6s ease-in-out infinite; }
-  .luz-nav.oro { background: #f6df9d; box-shadow: 0 0 10px 2px rgba(246,223,157,.85); }
-  .luz-nav.rojo { background: #e83b4e; box-shadow: 0 0 10px 2px rgba(232,59,78,.8); }
-  .luz-nav.crema { background: #fff7ea; box-shadow: 0 0 10px 2px rgba(255,247,234,.85); }
-  .luz-nav.verde { background: #3ec47c; box-shadow: 0 0 10px 2px rgba(62,196,124,.75); }
+  .luces-navidad { position: fixed; top: 64px; bottom: 12px; width: 42px; z-index: 8; pointer-events: none; display: flex; flex-direction: column; justify-content: space-around; align-items: center; }
+  .luces-navidad.izq { left: 4px; }
+  .luces-navidad.der { right: 4px; }
+  .guirnalda-cable { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; opacity: .82; filter: drop-shadow(0 0 4px rgba(227,201,150,.22)); }
+  .luz-nav-item { position: relative; display: flex; flex-direction: column; align-items: center; transform: translateX(var(--desp, 0px)) rotate(var(--ang, 0deg)); transform-origin: top center; }
+  .luz-casquillo { width: 7px; height: 5px; border-radius: 2px 2px 1px 1px; background: linear-gradient(90deg, #9a7a3e, #f2d99b, #8b6a30); border: 1px solid rgba(44,2,7,.55); margin-bottom: -1px; z-index: 2; }
+  .luz-nav { width: 11px; height: 16px; border-radius: 42% 42% 50% 50% / 30% 30% 70% 70%; position: relative; animation: parpadeoLuz 2.8s ease-in-out infinite; }
+  .luz-nav::after { content: ""; position: absolute; top: 3px; left: 3px; width: 3px; height: 5px; border-radius: 50%; background: rgba(255,255,255,.72); transform: rotate(-18deg); }
+  .luz-nav.oro { background: radial-gradient(circle at 38% 35%, #fff9df, #f5d37e 55%, #c79634); box-shadow: 0 0 12px 3px rgba(246,223,157,.85), 0 0 22px 4px rgba(246,223,157,.32); }
+  .luz-nav.rojo { background: radial-gradient(circle at 38% 35%, #ffc2cb, #e83b4e 55%, #991327); box-shadow: 0 0 12px 3px rgba(232,59,78,.82), 0 0 22px 4px rgba(232,59,78,.3); }
+  .luz-nav.crema { background: radial-gradient(circle at 38% 35%, #ffffff, #fff2d6 60%, #d9bd8a); box-shadow: 0 0 12px 3px rgba(255,247,234,.85), 0 0 22px 4px rgba(227,201,150,.32); }
+  .luz-nav.verde { background: radial-gradient(circle at 38% 35%, #c4ffdf, #35bd74 55%, #166b3f); box-shadow: 0 0 12px 3px rgba(62,196,124,.78), 0 0 22px 4px rgba(62,196,124,.26); }
+  .estrella-nav { position: absolute; top: -4px; right: -10px; font-size: 9px; color: #f6df9d; text-shadow: 0 0 8px rgba(246,223,157,.95); opacity: .85; animation: destelloEstrella 3.2s ease-in-out infinite; }
+  .luces-navidad.der .estrella-nav { right: auto; left: -10px; }
   @keyframes parpadeoLuz {
-    0%, 100% { opacity: 1; transform: scale(1); }
-    50% { opacity: .42; transform: scale(.86); }
+    0%, 100% { opacity: 1; transform: scale(1); filter: brightness(1.1); }
+    50% { opacity: .48; transform: scale(.9); filter: brightness(.82); }
   }
-  @media (max-width: 520px) { .luces-navidad { width: 10px; opacity: .75; } .luz-nav { width: 6px; height: 8px; } }
+  @keyframes destelloEstrella {
+    0%, 100% { opacity: .95; transform: scale(1) rotate(0deg); }
+    50% { opacity: .28; transform: scale(.72) rotate(25deg); }
+  }
+  @media (max-width: 640px) {
+    .luces-navidad { width: 20px; opacity: .72; }
+    .luces-navidad.izq { left: 1px; }
+    .luces-navidad.der { right: 1px; }
+    .luz-casquillo { width: 5px; height: 4px; }
+    .luz-nav { width: 8px; height: 11px; }
+    .estrella-nav { display: none; }
+  }
   .nieve-capa { position: fixed; inset: 0; z-index: 9; pointer-events: none; overflow: hidden; }
   .copo-nieve { position: absolute; top: -24px; color: #fff8ef; text-shadow: 0 0 6px rgba(227,201,150,.55); user-select: none; will-change: transform; animation: caerNieve linear infinite; }
   @keyframes caerNieve {
