@@ -160,6 +160,7 @@ async function ajustarStockPorItems(items, signo = -1) {
       localStorage.setItem(CLAVE_CACHE_TIEMPO, String(Date.now()));
       guardarDatos();
       if (typeof renderCatalogo === "function") renderCatalogo();
+      if (typeof renderHero === "function") renderHero();
       if (typeof renderRielesInicio === "function") renderRielesInicio();
       if (typeof renderAdminProductos === "function" && $("#panelAdmin") && !$("#panelAdmin").hidden) {
         renderAdminProductos();
@@ -169,6 +170,98 @@ async function ajustarStockPorItems(items, signo = -1) {
     return { ok: false, ajustes: [] };
   } catch {
     return { ok: false, ajustes: [] };
+  }
+}
+
+// Aplica reservas pendientes de clientes sobre una lista de productos sin mutar el arreglo original
+function aplicarReservasStock(listaBase, reservas) {
+  if (!Array.isArray(listaBase)) return [];
+  if (!Array.isArray(reservas) || !reservas.length) return listaBase.map(p => ({ ...p }));
+  const norm = s => String(s || "").toLowerCase().trim();
+  const resultado = listaBase.map(p => ({ ...p }));
+  reservas.forEach(r => {
+    const items = Array.isArray(r?.items) ? r.items : [];
+    items.forEach(it => {
+      const cant = Math.max(0, Math.floor(Number(it?.cant) || 0));
+      if (cant <= 0) return;
+      const nomIt = norm(it?.nombre);
+      let prodObj = null;
+      if (it?.id != null) {
+        const porId = resultado.find(x => String(x.id) === String(it.id));
+        if (porId && (!nomIt || norm(porId.nombre) === nomIt)) prodObj = porId;
+      }
+      if (!prodObj && nomIt) prodObj = resultado.find(x => norm(x.nombre) === nomIt);
+      if (prodObj) prodObj.stock = Math.max(0, (Number(prodObj.stock) || 0) - cant);
+    });
+  });
+  return resultado;
+}
+
+// Lee reservas temporales de stock hechas por clientas (0 si no hay o si faltan reglas)
+async function leerReservasStock(F, db) {
+  try {
+    const snap = await conTiempo(F.getDocs(F.collection(db, "reservas_stock")), 10000);
+    return snap.docs.map(d => ({ id: d.id, ...(d.data() || {}) }));
+  } catch {
+    return [];
+  }
+}
+
+// Descuenta stock localmente de inmediato en la vista actual tras comprar (aunque las reglas bloqueen catalogo/productos)
+function descontarStockLocal(items) {
+  if (!Array.isArray(items) || !items.length || !Array.isArray(datos.productos)) return;
+  datos.productos = aplicarReservasStock(datos.productos, [{ items }]);
+  guardarDatos();
+  if (typeof renderCatalogo === "function") renderCatalogo();
+  if (typeof renderHero === "function") renderHero();
+  if (typeof renderRielesInicio === "function") renderRielesInicio();
+}
+
+// Cuando la dueña abre el panel, consolida reservas y pedidos nuevos pendientes en catalogo/productos
+let reconciliandoStock = false;
+async function reconciliarStockPendiente(pedidos) {
+  if (reconciliandoStock || !Array.isArray(pedidos)) return;
+  reconciliandoStock = true;
+  try {
+    const { F, auth, db } = await nube();
+    if (!esDuena(auth.currentUser)) return;
+    const reservas = await leerReservasStock(F, db);
+    const reservasPorId = new Map(reservas.map(r => [r.id, r]));
+    const pedidosPorId = new Map(pedidos.map(p => [p.id, p]));
+
+    // 1. Pedidos no cancelados que aún tienen stockDescontado === false o una reserva activa
+    const pendientes = pedidos.filter(p =>
+      claveEstado(p) !== "cancelado" && !p.stockDescontado && (reservasPorId.has(p.id) || p.stockDescontado === false)
+    );
+    for (const p of pendientes) {
+      const items = itemsDe(p);
+      if (items.length) {
+        const res = await ajustarStockPorItems(items, -1);
+        try {
+          await conTiempo(F.updateDoc(F.doc(db, "pedidos", p.id), {
+            stockDescontado: true,
+            stockDescontadoDetalle: res.ajustes || [],
+            actualizado: F.serverTimestamp(),
+          }), 15000);
+        } catch {}
+      }
+      if (reservasPorId.has(p.id)) {
+        try { await F.deleteDoc(F.doc(db, "reservas_stock", p.id)); } catch {}
+        reservasPorId.delete(p.id);
+      }
+    }
+
+    // 2. Limpiar reservas huérfanas (de pedidos ya descontados, cancelados o borrados)
+    for (const [idReserva] of reservasPorId) {
+      const ped = pedidosPorId.get(idReserva);
+      if (!ped || ped.stockDescontado || claveEstado(ped) === "cancelado") {
+        try { await F.deleteDoc(F.doc(db, "reservas_stock", idReserva)); } catch {}
+      }
+    }
+  } catch {
+    // Silencioso: se reintenta en la siguiente actualización de pedidos
+  } finally {
+    reconciliandoStock = false;
   }
 }
 
@@ -239,12 +332,23 @@ async function registrarPedido() {
   };
   await conTiempo(F.setDoc(ref, pedido), 25000);
 
-  // Intentar descontar stock automáticamente (si las reglas permiten escritura o si es la dueña)
+  // Intentar descontar stock automáticamente en catalogo/productos (si es la dueña)
+  // Si es una clienta, registra la reserva en reservas_stock para que todas las visitas vean el stock descontado al instante
   const stockSync = await ajustarStockPorItems(itemsPedido, -1);
   if (stockSync.ok && stockSync.ajustes.length) {
     pedido.stockDescontado = true;
     pedido.stockDescontadoDetalle = stockSync.ajustes;
     try { await F.updateDoc(ref, { stockDescontado: true, stockDescontadoDetalle: stockSync.ajustes }); } catch {}
+  } else {
+    const itemsReserva = itemsPedido.map(i => ({ id: i.id, nombre: i.nombre, cant: i.cant }));
+    try {
+      await conTiempo(F.setDoc(F.doc(db, "reservas_stock", ref.id), {
+        pedidoId: ref.id,
+        items: itemsReserva,
+        creado: F.serverTimestamp(),
+      }), 10000);
+    } catch {}
+    descontarStockLocal(itemsReserva);
   }
 
   return { numero, factura: factura || numero, fotosGuardadas, mensaje: pedido.mensaje, pedido: { id: ref.id, creadoMs: Date.now(), ...pedido } };
@@ -333,36 +437,43 @@ $("#listaMisPedidos").addEventListener("click", e => {
 
 // ---------- Catálogo y Productos en la Nube (1 sola lectura en Firestore con Caché Local) ----------
 
-// Tiempo que la clienta usa los datos guardados en su teléfono sin consultar Firebase (15 minutos = 0 lecturas en recargas)
-const CACHE_CATALOGO_MS = 15 * 60 * 1000;
+// Tiempo de caché local del catálogo (1 minuto para que el stock y agotados se reflejen rápido)
+const CACHE_CATALOGO_MS = 60 * 1000;
 const CLAVE_CACHE_TIEMPO = "louze-catalogo-sync-time";
 
-// 1 Sola lectura por visitante (o 0 si está en caché local):
+// 1 Sola lectura por visitante (más reservas activas para reflejar agotados al instante):
 async function cargarProductosNube(forzar = false) {
   try {
     const ahora = Date.now();
     const ultimaLectura = +(localStorage.getItem(CLAVE_CACHE_TIEMPO) || 0);
 
-    // Ahorro de lecturas: si los datos en el teléfono tienen menos de 15 minutos, no consulta Firebase
+    // Ahorro de lecturas: si los datos tienen menos de 1 minuto y no se fuerza, usa caché
     if (!forzar && datos.productos && datos.productos.length > 0 && (ahora - ultimaLectura < CACHE_CATALOGO_MS)) {
       return datos.productos;
     }
 
-    const { F, db } = await nube();
+    const { F, auth, db } = await nube();
     const docRef = F.doc(db, "catalogo", "productos");
     const snap = await F.getDoc(docRef);
     if (snap.exists()) {
       const data = snap.data();
       if (Array.isArray(data.lista) && data.lista.length > 0) {
-        datos.productos = data.lista;
+        let listaFinal = data.lista;
+        if (!esDuena(auth.currentUser)) {
+          const reservas = await leerReservasStock(F, db);
+          if (reservas.length) listaFinal = aplicarReservasStock(data.lista, reservas);
+        }
+        datos.productos = listaFinal;
         localStorage.setItem(CLAVE_CACHE_TIEMPO, String(ahora));
         guardarDatos(); // Guardar en caché local
         if (typeof renderCatalogo === "function") renderCatalogo();
         if (typeof renderChips === "function") renderChips();
+        if (typeof renderHero === "function") renderHero();
+        if (typeof renderRielesInicio === "function") renderRielesInicio();
         if ($("#panelAdmin") && !$("#panelAdmin").hidden && typeof renderAdminProductos === "function") {
           renderAdminProductos();
         }
-        return data.lista;
+        return listaFinal;
       }
     }
   } catch (e) {
@@ -1006,6 +1117,7 @@ async function escucharPedidos() {
         renderPedidos();
         if (typeof renderEstadisticas === "function") renderEstadisticas();
         if (typeof sincronizarDestacadosDesdePedidos === "function") sincronizarDestacadosDesdePedidos(pedidosDuena);
+        reconciliarStockPendiente(pedidosDuena);
       },
       e => { cortarPedidos = null; errorPedidos(e); });
   } catch (e) {
@@ -1099,21 +1211,25 @@ $("#listaPedidos").addEventListener("change", async e => {
     let nuevoStockDetalle = pedidoObj?.stockDescontadoDetalle;
     // Control automático de stock: descontar al confirmar/pagar si no se descontó, y devolver solo las unidades descontadas si se cancela
     if (pedidoObj) {
-      if (nuevoEstado === "cancelado" && pedidoObj.stockDescontado) {
-        const aDevolver = Array.isArray(pedidoObj.stockDescontadoDetalle) && pedidoObj.stockDescontadoDetalle.length
-          ? pedidoObj.stockDescontadoDetalle
-          : itemsDe(pedidoObj);
-        const res = await ajustarStockPorItems(aDevolver, +1);
-        if (res.ok) {
-          nuevoStockDescontado = false;
-          nuevoStockDetalle = [];
+      if (nuevoEstado === "cancelado") {
+        if (pedidoObj.stockDescontado) {
+          const aDevolver = Array.isArray(pedidoObj.stockDescontadoDetalle) && pedidoObj.stockDescontadoDetalle.length
+            ? pedidoObj.stockDescontadoDetalle
+            : itemsDe(pedidoObj);
+          const res = await ajustarStockPorItems(aDevolver, +1);
+          if (res.ok) {
+            nuevoStockDescontado = false;
+            nuevoStockDetalle = [];
+          }
         }
+        try { await F.deleteDoc(F.doc(db, "reservas_stock", pedidoObj.id)); } catch {}
       } else if (["confirmado", "pagado", "camino", "entregado"].includes(nuevoEstado) && !pedidoObj.stockDescontado) {
         const res = await ajustarStockPorItems(itemsDe(pedidoObj), -1);
         if (res.ok && res.ajustes.length) {
           nuevoStockDescontado = true;
           nuevoStockDetalle = res.ajustes;
         }
+        try { await F.deleteDoc(F.doc(db, "reservas_stock", pedidoObj.id)); } catch {}
       }
     }
     const patch = { estado: nuevoEstado, actualizado: F.serverTimestamp() };
