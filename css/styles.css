@@ -143,22 +143,38 @@
 
   /* Panel del emprendedor */
   .admin { position: fixed; inset: 0; z-index: 35; background: var(--fondo); overflow-y: auto; }
-  .admin-top { position: sticky; top: 0; z-index: 4; display: flex; justify-content: space-between; align-items: center; padding: 10px clamp(10px, 1.5vw, 18px); background: var(--hundido); border-bottom: 1px solid var(--borde); }
-  .admin-top h2 { font-family: "Marcellus", serif; font-weight: 400; font-size: 1.3rem; color: var(--oro); }
-  .admin-top button { text-decoration: underline; font-size: .9rem; }
-  .tabs { position: sticky; top: 47px; z-index: 3; display: flex; gap: 8px; max-width: 1480px; width: 100%; margin: 0 auto; padding: 10px clamp(8px, 1.5vw, 18px); overflow-x: auto; scrollbar-width: none; background: rgba(64,3,10,.96); backdrop-filter: blur(6px); border-bottom: 1px solid rgba(122,36,51,.5); }
-  @media (min-width: 720px) { .tabs { flex-wrap: wrap; overflow-x: visible; } }
-  .seccion { max-width: 1480px; width: 100%; margin: 0 auto; padding: 12px clamp(8px, 1.5vw, 18px) 36px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .admin-top { position: sticky; top: 0; z-index: 4; display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; background: rgba(44,2,7,.96); backdrop-filter: blur(8px); border-bottom: 1px solid var(--borde); }
+  .admin-top h2 { font-family: "Marcellus", serif; font-weight: 400; font-size: 1.38rem; color: var(--oro); letter-spacing: .02em; }
+  .admin-top button { padding: 7px 14px; border-radius: 999px; border: 1px solid rgba(227,201,150,.45); background: var(--superficie); color: var(--oro); font-size: .84rem; font-weight: 600; transition: .18s ease; }
+  .admin-top button:hover { background: var(--oro); color: var(--fondo); }
+  .tabs { position: sticky; top: 53px; z-index: 3; display: flex; gap: 8px; width: 100%; margin: 0 auto; padding: 10px 14px; overflow-x: auto; scrollbar-width: none; background: rgba(64,3,10,.96); backdrop-filter: blur(8px); border-bottom: 1px solid rgba(122,36,51,.55); }
+  .tabs .chip { background: rgba(44,2,7,.65); border-color: rgba(122,36,51,.9); font-weight: 500; transition: .18s ease; }
+  .tabs .chip:hover { border-color: var(--oro); color: var(--oro); }
+  .tabs .chip.activo { background: var(--oro); color: var(--fondo); border-color: var(--oro); font-weight: 700; box-shadow: 0 4px 14px rgba(227,201,150,.22); }
+  .seccion { width: 100%; margin: 0 auto; padding: 16px 14px 42px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .seccion > .chips { background: rgba(44,2,7,.65); border: 1px solid var(--borde); border-radius: 14px; padding: 6px; width: fit-content; max-width: 100%; gap: 6px; }
+  .seccion > .chips .chip { padding: 7px 13px; border-color: transparent; font-size: .84rem; transition: .18s ease; }
+  .seccion > .chips .chip:hover { color: var(--oro); }
+  .seccion > .chips .chip.activo { background: var(--oro); color: var(--fondo); box-shadow: 0 2px 10px rgba(227,201,150,.2); }
+  @media (min-width: 720px) {
+    .admin-top { padding: 12px max(28px, calc((100% - 1168px) / 2)); }
+    .tabs { flex-wrap: wrap; overflow-x: visible; padding: 12px max(28px, calc((100% - 1168px) / 2)); }
+    .seccion { padding: 18px max(28px, calc((100% - 1168px) / 2)) 48px; }
+  }
   .seccion.form { margin-top: 0; }
   .lista { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
   @media (min-width: 900px) {
-    #listaPedidos { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+    #listaPedidos { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 14px; }
     #listaProductos { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
     #listaZonas, #listaPagos { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
   }
   @media (min-width: 1340px) {
     #listaProductos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   }
+  .pedido select { padding: 7px 12px; border-radius: 10px; border: 1px solid rgba(227,201,150,.45); background: var(--hundido); color: var(--crema); font-size: .86rem; font-weight: 600; cursor: pointer; }
+  .pedido .btn-sec { transition: .18s ease; }
+  .pedido .btn-sec:hover { border-color: var(--oro); color: var(--oro); }
+  .pedido .btn-sec.peligro:hover { border-color: #ff9e9e; color: #ff9e9e; }
   .fila-admin { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 10px; background: var(--superficie); border: 1px solid var(--borde); border-radius: 12px; }
   .fila-admin .mini { width: 48px; height: 48px; flex: none; }
   .fila-admin input { flex: 1 1 150px; min-width: 0; padding: 9px 10px; border: 1px solid var(--borde); border-radius: 8px; background: var(--hundido); }
