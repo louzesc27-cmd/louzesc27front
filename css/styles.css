@@ -208,11 +208,28 @@
   #tienda, #catalogos { scroll-margin-top: 104px; }
   .nav a[aria-current="page"] { color: var(--oro); border-color: var(--oro); }
   @media (max-width: 719px) {
-    .nav { display: none; flex-direction: column; gap: 4px; margin-top: 8px; padding: 8px; background: var(--hundido); border: 1px solid var(--borde); border-radius: 14px; overflow: visible; }
-    .nav.abierto { display: flex; }
-    .nav a { padding: 11px 12px; border-radius: 10px; border-bottom: none; font-size: .95rem; font-weight: 500; }
+    .top { backdrop-filter: none; background: rgba(64,3,10,.98); }
+    .nav {
+      position: fixed; top: 59px; left: 0; bottom: 0; width: min(268px, 78vw); z-index: 25;
+      display: flex; flex-direction: column; gap: 6px; padding: 16px 14px;
+      background: linear-gradient(180deg, rgba(44,2,7,.98), rgba(64,3,10,.98));
+      border-right: 1px solid var(--borde); box-shadow: 10px 0 28px rgba(0,0,0,.48);
+      overflow-y: auto;
+      transform: translateX(-105%); opacity: 0; visibility: hidden; pointer-events: none;
+      transition: transform .28s cubic-bezier(.22, 1, .36, 1), opacity .22s ease, visibility .28s ease;
+    }
+    .nav.abierto { transform: translateX(0); opacity: 1; visibility: visible; pointer-events: auto; }
+    .nav a { padding: 12px 14px; border-radius: 10px; border-bottom: none; font-size: .96rem; font-weight: 500; transition: background .16s ease, color .16s ease; }
     .nav a:hover, .nav a:focus-visible, .nav a[aria-current="page"] { background: var(--superficie); color: var(--oro); }
+    .nav-fondo {
+      position: fixed; top: 59px; left: 0; right: 0; bottom: 0; z-index: 20;
+      background: rgba(18, 1, 4, .56);
+      opacity: 0; visibility: hidden; pointer-events: none;
+      transition: opacity .24s ease, visibility .24s ease;
+    }
+    .nav-fondo.abierto { opacity: 1; visibility: visible; pointer-events: auto; }
   }
+  @media (min-width: 720px) { .nav-fondo { display: none; } }
 
   /* Pedidos (Mis pedidos y panel) */
   .pedidos { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }

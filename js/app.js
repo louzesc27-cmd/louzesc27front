@@ -2249,17 +2249,27 @@ function inicializarMenuMovil() {
   const btn = $("#btnMenuMovil");
   const nav = $("#navPrincipal");
   if (!btn || !nav) return;
+  let fondo = $(".nav-fondo");
+  if (!fondo) {
+    fondo = document.createElement("div");
+    fondo.className = "nav-fondo";
+    fondo.setAttribute("aria-hidden", "true");
+    document.body.appendChild(fondo);
+  }
   const cerrar = () => {
     nav.classList.remove("abierto");
+    fondo.classList.remove("abierto");
     btn.setAttribute("aria-expanded", "false");
     btn.setAttribute("aria-label", "Abrir menú");
   };
   btn.addEventListener("click", e => {
     e.stopPropagation();
     const abierto = nav.classList.toggle("abierto");
+    fondo.classList.toggle("abierto", abierto);
     btn.setAttribute("aria-expanded", abierto ? "true" : "false");
     btn.setAttribute("aria-label", abierto ? "Cerrar menú" : "Abrir menú");
   });
+  fondo.addEventListener("click", cerrar);
   nav.addEventListener("click", e => {
     if (e.target.closest("a")) cerrar();
   });
