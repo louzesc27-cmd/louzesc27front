@@ -605,6 +605,21 @@
     background-image: radial-gradient(circle at 15% 0%, rgba(246,223,157,.22), transparent 42%), radial-gradient(circle at 85% 0%, rgba(190,210,245,.18), transparent 42%);
   }
 
+  html[data-festividad="reyes_magos"] {
+    --fondo: #1e0e38;
+    --superficie: #301857;
+    --hundido: #130824;
+    --borde: #6b3fa8;
+    --oro: #f5d37e;
+    --texto2: #d6c2f0;
+    --sin-foto: radial-gradient(circle at 50% 35%, #46237d 0%, #130824 80%);
+  }
+  html[data-festividad="reyes_magos"] body {
+    background-image: radial-gradient(circle at 15% 0%, rgba(245,211,126,.26), transparent 44%), radial-gradient(circle at 85% 0%, rgba(46,196,182,.2), transparent 44%);
+  }
+
+  .fest-head-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+
   html[data-festividad="san_valentin"] {
     --fondo: #4d0822;
     --superficie: #6e1336;

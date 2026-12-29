@@ -786,7 +786,7 @@ async function guardarTiendaNube(tienda = datos.tienda) {
     puntoRetiro: tienda.puntoRetiro || "",
     mapaRetiro: mapaUrl,
     horarioRetiro: tienda.horarioRetiro || "",
-    festividad: tienda.festividad ?? "navidad",
+    festividad: tienda.festividad ?? "auto",
     tienda: {
       nombre: tienda.nombre || "Louze",
       whatsapp: tienda.whatsapp || "",
@@ -796,7 +796,7 @@ async function guardarTiendaNube(tienda = datos.tienda) {
       puntoRetiro: tienda.puntoRetiro || "",
       mapaRetiro: mapaUrl,
       horarioRetiro: tienda.horarioRetiro || "",
-      festividad: tienda.festividad ?? "navidad"
+      festividad: tienda.festividad ?? "auto"
     },
     pagos: datos.pagos || [],
     nosotros: datos.nosotros || {},

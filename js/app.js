@@ -2421,7 +2421,7 @@ const FESTIVIDADES = [
   {
     id: "navidad",
     nombre: "Navidad",
-    fecha: "Diciembre",
+    fecha: "Diciembre · Auto: 1–28 Dic",
     cinta: "❄ Feliz Navidad · Regala brillo eterno con Louze ❄",
     desc: "Fondo navideño con brillo pino y rubí, cinta festiva, gorro en el logo, guirnaldas y nieve.",
     colores: ["oro", "rojo", "crema", "verde"],
@@ -2437,9 +2437,9 @@ const FESTIVIDADES = [
   {
     id: "anio_nuevo",
     nombre: "Año Nuevo",
-    fecha: "31 Dic – 1 Ene",
+    fecha: "31 Dic – 1 Ene · Auto: 29 Dic–2 Ene",
     cinta: "✧ ¡Feliz Año Nuevo! · Empieza el año brillando con Louze ✧",
-    desc: "Paleta medianoche con champán y plata, cinta de fiesta, guirnaldas brillantes y confeti dorado.",
+    desc: "Paleta medianoche con champán y plata, cinta de fiesta, estrellas laterales y confeti dorado.",
     colores: ["oro", "plata", "crema", "ambar"],
     muestra: ["#f5d37e", "#dce6f5", "#fff2d6", "#f59f00"],
     cable1: "rgba(246,223,157,.58)",
@@ -2451,9 +2451,25 @@ const FESTIVIDADES = [
     logoSvg: `<svg viewBox="0 0 36 32"><path d="M18 2 L21 11 L30 14 L21 17 L18 26 L15 17 L6 14 L15 11 Z" fill="#f6df9d"/><circle cx="29" cy="6" r="2.6" fill="#dce6f5"/><circle cx="7" cy="24" r="2" fill="#fff7ec"/></svg>`,
   },
   {
+    id: "reyes_magos",
+    nombre: "Día de los Reyes Magos",
+    fecha: "6 de Enero · Auto: 3–7 Ene",
+    cinta: "★ Feliz Día de los Reyes Magos · Regalos reales con Louze ★",
+    desc: "Paleta púrpura real y oro, corona con gemas en el logo, coronas y Estrellas de Belén a los lados.",
+    colores: ["oro", "lila", "turquesa", "rojo"],
+    muestra: ["#f5d37e", "#b197fc", "#2ec4b6", "#e83b4e"],
+    cable1: "rgba(245,211,126,.58)",
+    cable2: "rgba(177,151,252,.42)",
+    estrella: "★",
+    colorEstrella: "#f5d37e",
+    particulas: ["★", "✦", "✧", "◆"],
+    coloresParticulas: ["#f5d37e", "#fff2c2", "#d0bfff", "#74e3d9"],
+    logoSvg: `<svg viewBox="0 0 38 30"><path d="M4 23 L7 9 L14 16 L19 5 L24 16 L31 9 L34 23 Z" fill="#f5d37e" stroke="#b88424" stroke-width="1.2" stroke-linejoin="round"/><rect x="4" y="23" width="30" height="4" rx="2" fill="#e0ad42"/><circle cx="19" cy="17" r="2.3" fill="#e83b4e"/><circle cx="11.5" cy="18.5" r="1.8" fill="#2ec4b6"/><circle cx="26.5" cy="18.5" r="1.8" fill="#4c8bf5"/></svg>`,
+  },
+  {
     id: "san_valentin",
     nombre: "San Valentín",
-    fecha: "14 de Febrero",
+    fecha: "14 de Febrero · Auto: 10–15 Feb",
     cinta: "♥ Especial San Valentín · Detalles con historia hechos con amor ♥",
     desc: "Paleta rosa rubí romántica en toda la tienda, cinta de San Valentín, guirnaldas y lluvia de corazones.",
     colores: ["rojo", "rosa", "fucsia", "crema"],
@@ -2469,7 +2485,7 @@ const FESTIVIDADES = [
   {
     id: "flores_marzo",
     nombre: "Flores Amarillas (Marzo)",
-    fecha: "21 de Marzo",
+    fecha: "21 de Marzo · Auto: 19–22 Mar",
     cinta: "✿ 21 de Marzo · Regala Flores Amarillas que brillan para siempre ✿",
     desc: "Paleta dorada primaveral con amarillo sol y verde hoja, cinta temática, guirnaldas y flores cayendo.",
     colores: ["amarillo", "oro", "ambar", "verde"],
@@ -2485,7 +2501,7 @@ const FESTIVIDADES = [
   {
     id: "flores_septiembre",
     nombre: "Flores Amarillas (Septiembre)",
-    fecha: "21 de Septiembre",
+    fecha: "21 de Septiembre · Auto: 19–22 Sep",
     cinta: "❀ 21 de Septiembre · Flores Amarillas y detalles dorados ❀",
     desc: "Paleta ámbar y amarillo oro en toda la página, girasol en el logo, guirnaldas y pétalos amarillos.",
     colores: ["amarillo", "ambar", "crema", "oro"],
@@ -2501,7 +2517,7 @@ const FESTIVIDADES = [
   {
     id: "dia_madre",
     nombre: "Día de la Madre",
-    fecha: "Mayo",
+    fecha: "2.º domingo de Mayo · Auto: 5 días antes",
     cinta: "❀ Especial Día de la Madre · Joyas que celebran su amor ❀",
     desc: "Paleta ciruela rosada y perla en toda la tienda, cinta especial, guirnaldas y pétalos con corazones.",
     colores: ["rosa", "fucsia", "crema", "oro"],
@@ -2517,7 +2533,7 @@ const FESTIVIDADES = [
   {
     id: "dia_padre",
     nombre: "Día del Padre",
-    fecha: "Junio",
+    fecha: "3.er domingo de Junio · Auto: 5 días antes",
     cinta: "★ Especial Día del Padre · Detalles clásicos en acero inoxidable ★",
     desc: "Paleta azul marino y dorado clásico en toda la tienda, corbatín en el logo, guirnaldas y estrellas.",
     colores: ["azul", "oro", "bronce", "plata"],
@@ -2533,7 +2549,7 @@ const FESTIVIDADES = [
   {
     id: "dia_nino",
     nombre: "Día del Niño",
-    fecha: "Julio",
+    fecha: "3.er domingo de Julio · Auto: 5 días antes",
     cinta: "★ Feliz Día del Niño · Detalles llenos de color y alegría ★",
     desc: "Paleta alegre en índigo y amarillo brillante, cinta festiva, guirnaldas multicolor y confeti.",
     colores: ["turquesa", "coral", "amarillo", "lila", "lima"],
@@ -2548,10 +2564,45 @@ const FESTIVIDADES = [
   },
 ];
 
-function festividadActiva() {
+function fechaVenezuelaHoy() {
+  const ahora = new Date(Date.now() - 4 * 3600000);
+  return { anio: ahora.getUTCFullYear(), mes: ahora.getUTCMonth() + 1, dia: ahora.getUTCDate() };
+}
+
+function diaEnesimoDomingo(anio, mes, n) {
+  const primero = new Date(Date.UTC(anio, mes - 1, 1)).getUTCDay();
+  return 1 + ((7 - primero) % 7) + (n - 1) * 7;
+}
+
+function festividadPorCalendario(fecha = fechaVenezuelaHoy()) {
+  const { anio, mes, dia } = fecha;
+  if (mes === 12 && dia <= 28) return "navidad";
+  if ((mes === 12 && dia >= 29) || (mes === 1 && dia <= 2)) return "anio_nuevo";
+  if (mes === 1 && dia >= 3 && dia <= 7) return "reyes_magos";
+  if (mes === 2 && dia >= 10 && dia <= 15) return "san_valentin";
+  if (mes === 3 && dia >= 19 && dia <= 22) return "flores_marzo";
+  const diaMadre = diaEnesimoDomingo(anio, 5, 2);
+  if (mes === 5 && dia >= diaMadre - 5 && dia <= diaMadre) return "dia_madre";
+  const diaPadre = diaEnesimoDomingo(anio, 6, 3);
+  if (mes === 6 && dia >= diaPadre - 5 && dia <= diaPadre) return "dia_padre";
+  const diaNino = diaEnesimoDomingo(anio, 7, 3);
+  if (mes === 7 && dia >= diaNino - 5 && dia <= diaNino) return "dia_nino";
+  if (mes === 9 && dia >= 19 && dia <= 22) return "flores_septiembre";
+  return "ninguna";
+}
+
+function modoFestividad() {
   const clave = datos?.tienda?.festividad;
   if (clave === "ninguna" || clave === "") return "ninguna";
-  return FESTIVIDADES.some(f => f.id === clave) ? clave : "navidad";
+  if (clave === "auto" || clave === undefined || clave === null) return "auto";
+  return FESTIVIDADES.some(f => f.id === clave) ? clave : "auto";
+}
+
+function festividadActiva() {
+  const modo = modoFestividad();
+  if (modo === "ninguna") return "ninguna";
+  if (modo === "auto") return festividadPorCalendario();
+  return modo;
 }
 
 function svgAdornoLateral(idTema, colorHex, idx) {
@@ -2559,6 +2610,11 @@ function svgAdornoLateral(idTema, colorHex, idx) {
     return idx % 2 === 0
       ? `<svg viewBox="0 0 28 28"><path d="M14 1 L16.8 10.2 L26 13 L16.8 15.8 L14 25 L11.2 15.8 L2 13 L11.2 10.2 Z" fill="${colorHex}"/><circle cx="14" cy="13" r="2.4" fill="#fffdf5"/></svg>`
       : `<svg viewBox="0 0 28 28"><path d="M14 3 L16 11 L24 13 L16 15 L14 23 L12 15 L4 13 L12 11 Z" fill="${colorHex}"/><path d="M6 6 L22 20 M22 6 L6 20" stroke="${colorHex}" stroke-width="1.3" opacity=".7"/></svg>`;
+  }
+  if (idTema === "reyes_magos") {
+    return idx % 2 === 0
+      ? `<svg viewBox="0 0 30 24"><path d="M3 19 L5.5 7 L11 13 L15 4 L19 13 L24.5 7 L27 19 Z" fill="#f5d37e"/><rect x="3" y="19" width="24" height="3.2" rx="1.5" fill="#d9a036"/><circle cx="15" cy="14" r="2" fill="${colorHex}"/></svg>`
+      : `<svg viewBox="0 0 28 28"><path d="M14 1 L16.5 10.5 L26 13 L16.5 15.5 L14 25 L11.5 15.5 L2 13 L11.5 10.5 Z" fill="#f5d37e"/><path d="M7 6 L14 13 L21 6 M7 20 L14 13 L21 20" stroke="${colorHex}" stroke-width="1.4" fill="none" opacity=".8"/><circle cx="14" cy="13" r="2.2" fill="#fff9e0"/></svg>`;
   }
   if (idTema === "san_valentin") {
     return `<svg viewBox="0 0 28 28"><path d="M14 24 C14 24 3 16.8 3 9.8 C3 6.2 5.8 3.6 9.1 3.6 C11.3 3.6 13 4.8 14 6.5 C15 4.8 16.7 3.6 18.9 3.6 C22.2 3.6 25 6.2 25 9.8 C25 16.8 14 24 14 24 Z" fill="${colorHex}"/><path d="M7.5 9.4 C7.5 7.9 8.7 6.8 10.2 6.8" stroke="rgba(255,255,255,.7)" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>`;
@@ -2695,6 +2751,7 @@ function aplicarFestividad(clave = festividadActiva()) {
 const FEST_PREVIEW_PALETA = {
   navidad:           { fondo: "#3a060e", sup: "#540f1b", borde: "#8c2a3a", oro: "#f2d492" },
   anio_nuevo:        { fondo: "#110f1b", sup: "#1e1a2e", borde: "#5a4c78", oro: "#f6df9d" },
+  reyes_magos:       { fondo: "#1e0e38", sup: "#301857", borde: "#6b3fa8", oro: "#f5d37e" },
   san_valentin:      { fondo: "#4d0822", sup: "#6e1336", borde: "#b53a66", oro: "#ffd1e0" },
   flores_marzo:      { fondo: "#2b2205", sup: "#42350a", borde: "#9e7e18", oro: "#ffd84d" },
   flores_septiembre: { fondo: "#331e05", sup: "#4f300a", borde: "#b3731b", oro: "#ffcf40" },
@@ -2731,19 +2788,32 @@ function renderPreviewFestividad(f) {
 function renderAdminFestividades() {
   const cont = $("#listaFestividades");
   if (!cont) return;
+  const modo = modoFestividad();
   const actual = festividadActiva();
   const temaActual = FESTIVIDADES.find(f => f.id === actual);
   const txt = $("#festEstadoTexto");
   if (txt) {
-    txt.textContent = temaActual
-      ? `Temática activa ahora: ${temaActual.nombre} (${temaActual.fecha}). Todas las visitas ven esta decoración.`
-      : "Modo normal activo (sin decoración de festividad). Elige cualquier fecha abajo para activarla.";
+    if (modo === "auto") {
+      txt.textContent = temaActual
+        ? `Modo automático por calendario activo · Hoy corresponde: ${temaActual.nombre}. Puedes desactivarlo o elegir otra temática manualmente cuando quieras.`
+        : "Modo automático por calendario activo · Hoy no hay festividad en el calendario, así que la tienda se muestra en modo normal.";
+    } else if (temaActual) {
+      txt.textContent = `Temática fija manual: ${temaActual.nombre}. Puedes volver al modo automático o desactivarla cuando quieras.`;
+    } else {
+      txt.textContent = "Festividades desactivadas (Modo normal). Puedes activar el modo automático por calendario o elegir una temática abajo.";
+    }
+  }
+  const btnAuto = $("#btnAutoFestividad");
+  if (btnAuto) {
+    btnAuto.disabled = modo === "auto";
+    btnAuto.textContent = modo === "auto" ? "✓ Modo automático activo" : "Activar modo automático";
   }
   const btnOff = $("#btnDesactivarFestividad");
-  if (btnOff) btnOff.disabled = actual === "ninguna";
+  if (btnOff) btnOff.disabled = modo === "ninguna";
 
   cont.innerHTML = FESTIVIDADES.map(f => {
     const on = f.id === actual;
+    const etiquetaBadge = on ? (modo === "auto" ? "Activa (Auto)" : "Activa") : "";
     return `<article class="fest-card ${on ? "activa" : ""}">
       <div style="display:grid;gap:8px;">
         ${renderPreviewFestividad(f)}
@@ -2752,14 +2822,14 @@ function renderAdminFestividades() {
             <h4>${esc(f.nombre)}</h4>
             <span class="fest-fecha">${esc(f.fecha)}</span>
           </div>
-          ${on ? `<span class="fest-badge">Activa</span>` : ""}
+          ${etiquetaBadge ? `<span class="fest-badge">${etiquetaBadge}</span>` : ""}
         </div>
         <p class="fest-desc">${esc(f.desc)}</p>
       </div>
       <div style="display:grid;gap:10px;">
         <div class="fest-swatches">${f.muestra.map(c => `<span style="background:${c};"></span>`).join("")}</div>
         <button type="button" class="${on ? "btn-sec" : "btn"}" data-festividad="${on ? "ninguna" : f.id}">
-          ${on ? "Desactivar" : "Activar temática"}
+          ${on ? "Desactivar" : "Activar manualmente"}
         </button>
       </div>
     </article>`;
@@ -2769,12 +2839,16 @@ function renderAdminFestividades() {
 async function seleccionarFestividad(nuevaClave) {
   datos.tienda.festividad = nuevaClave;
   guardarDatos();
-  aplicarFestividad(nuevaClave);
+  aplicarFestividad(festividadActiva());
   renderAdminFestividades();
-  const tema = FESTIVIDADES.find(f => f.id === nuevaClave);
+  const tema = FESTIVIDADES.find(f => f.id === festividadActiva());
   try {
     if (typeof guardarTiendaNube === "function") await guardarTiendaNube(datos.tienda);
-    aviso(tema ? `Temática "${tema.nombre}" activada en la tienda` : "Festividad desactivada (Modo normal)");
+    if (nuevaClave === "auto") {
+      aviso(tema ? `Modo automático activado (hoy: ${tema.nombre})` : "Modo automático por calendario activado");
+    } else {
+      aviso(tema ? `Temática "${tema.nombre}" activada en la tienda` : "Festividad desactivada (Modo normal)");
+    }
   } catch {
     aviso("Guardado en este dispositivo. Revisa tu conexión para subirlo a la nube.");
   }
@@ -2785,6 +2859,7 @@ $("#listaFestividades")?.addEventListener("click", e => {
   if (b) seleccionarFestividad(b.dataset.festividad);
 });
 
+$("#btnAutoFestividad")?.addEventListener("click", () => seleccionarFestividad("auto"));
 $("#btnDesactivarFestividad")?.addEventListener("click", () => seleccionarFestividad("ninguna"));
 
 window.addEventListener("hashchange", mostrarVista);
