@@ -508,7 +508,7 @@
           <strong>${esc(c.titulo || "Conversación")}</strong>
           <small>${formatearFechaChat(c.actualizado)} · ${total} msg</small>
         </button>
-        <button type="button" class="jarvis-hist-del" data-borrar-chat="${esc(c.id)}" title="Borrar conversación" aria-label="Borrar conversación">🗑</button>
+        <button type="button" class="jarvis-hist-del" data-borrar-chat="${esc(c.id)}" title="Borrar conversación" aria-label="Borrar conversación"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6h11M8 6V4.5h4V6M6.5 6l.7 9.5a1 1 0 0 0 1 .9h3.6a1 1 0 0 0 1-.9L13.5 6"/></svg></button>
       </div>`;
     }).join("");
   }
