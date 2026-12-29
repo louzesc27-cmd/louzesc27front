@@ -313,8 +313,8 @@
   .hero-track::-webkit-scrollbar { display: none; }
   .hero-slide { position: relative; flex: 0 0 100%; min-height: 360px; scroll-snap-align: start; overflow: hidden; display: flex; align-items: center; }
   .hero-bg { position: absolute; inset: 0; background-size: cover; background-position: center; filter: blur(18px) brightness(.42); transform: scale(1.12); }
-  .hero-bg-marca { background: radial-gradient(circle at 75% 30%, #7d192b 0%, #40030a 52%, #240105 100%); filter: none; transform: none; }
-  .hero-overlay { position: absolute; inset: 0; background: linear-gradient(95deg, rgba(36,1,5,.92) 0%, rgba(64,3,10,.72) 55%, rgba(36,1,5,.45) 100%); }
+  .hero-bg-marca { background: radial-gradient(circle at 75% 30%, var(--superficie) 0%, var(--fondo) 54%, var(--hundido) 100%); filter: none; transform: none; }
+  .hero-overlay { position: absolute; inset: 0; background: linear-gradient(95deg, color-mix(in srgb, var(--hundido) 92%, transparent) 0%, color-mix(in srgb, var(--fondo) 72%, transparent) 55%, color-mix(in srgb, var(--hundido) 46%, transparent) 100%); }
   .hero-inner { position: relative; z-index: 2; width: 100%; padding: 28px 24px 44px; display: grid; gap: 20px; align-items: center; grid-template-columns: 1fr; }
   @media (min-width: 720px) { .hero-inner { grid-template-columns: 1.25fr .75fr; padding: 38px 56px 48px; } }
   .hero-copy { display: grid; gap: 12px; justify-items: start; text-align: left; }
@@ -500,6 +500,12 @@
   .luz-nav.lima { background: radial-gradient(circle at 38% 35%, #efffd6, #94d82d 55%, #5c940d); box-shadow: 0 0 12px 3px rgba(148,216,45,.8), 0 0 22px 4px rgba(148,216,45,.26); }
   .estrella-nav { position: absolute; top: -4px; right: -10px; font-size: 9px; color: var(--color-estrella, #f6df9d); text-shadow: 0 0 8px rgba(246,223,157,.95); opacity: .85; animation: destelloEstrella 3.2s ease-in-out infinite; }
   .luces-navidad.der .estrella-nav { right: auto; left: -10px; }
+  .adorno-lat { width: 24px; height: 24px; display: grid; place-items: center; animation: balanceoAdorno 3.4s ease-in-out infinite; filter: drop-shadow(0 0 8px var(--brillo-lat, rgba(255,212,59,.55))); }
+  .adorno-lat svg { width: 100%; height: 100%; overflow: visible; }
+  @keyframes balanceoAdorno {
+    0%, 100% { opacity: 1; transform: scale(1) rotate(0deg); }
+    50% { opacity: .82; transform: scale(.92) rotate(7deg); }
+  }
   @keyframes parpadeoLuz {
     0%, 100% { opacity: 1; transform: scale(1); filter: brightness(1.1); }
     50% { opacity: .48; transform: scale(.9); filter: brightness(.82); }
@@ -514,6 +520,7 @@
     .luces-navidad.der { right: 1px; }
     .luz-casquillo { width: 5px; height: 4px; }
     .luz-nav { width: 8px; height: 11px; }
+    .adorno-lat { width: 15px; height: 15px; }
     .estrella-nav { display: none; }
   }
   .nieve-capa { position: fixed; inset: 0; z-index: 9; pointer-events: none; overflow: hidden; }

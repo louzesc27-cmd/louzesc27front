@@ -2554,6 +2554,37 @@ function festividadActiva() {
   return FESTIVIDADES.some(f => f.id === clave) ? clave : "navidad";
 }
 
+function svgAdornoLateral(idTema, colorHex, idx) {
+  if (idTema === "anio_nuevo") {
+    return idx % 2 === 0
+      ? `<svg viewBox="0 0 28 28"><path d="M14 1 L16.8 10.2 L26 13 L16.8 15.8 L14 25 L11.2 15.8 L2 13 L11.2 10.2 Z" fill="${colorHex}"/><circle cx="14" cy="13" r="2.4" fill="#fffdf5"/></svg>`
+      : `<svg viewBox="0 0 28 28"><path d="M14 3 L16 11 L24 13 L16 15 L14 23 L12 15 L4 13 L12 11 Z" fill="${colorHex}"/><path d="M6 6 L22 20 M22 6 L6 20" stroke="${colorHex}" stroke-width="1.3" opacity=".7"/></svg>`;
+  }
+  if (idTema === "san_valentin") {
+    return `<svg viewBox="0 0 28 28"><path d="M14 24 C14 24 3 16.8 3 9.8 C3 6.2 5.8 3.6 9.1 3.6 C11.3 3.6 13 4.8 14 6.5 C15 4.8 16.7 3.6 18.9 3.6 C22.2 3.6 25 6.2 25 9.8 C25 16.8 14 24 14 24 Z" fill="${colorHex}"/><path d="M7.5 9.4 C7.5 7.9 8.7 6.8 10.2 6.8" stroke="rgba(255,255,255,.7)" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>`;
+  }
+  if (idTema === "flores_marzo") {
+    return `<svg viewBox="0 0 30 30"><ellipse cx="22" cy="23" rx="4.5" ry="2.2" transform="rotate(-30 22 23)" fill="#35bd74"/><g fill="${colorHex}"><circle cx="15" cy="7" r="4.3"/><circle cx="22.5" cy="12.5" r="4.3"/><circle cx="19.8" cy="21" r="4.3"/><circle cx="10.2" cy="21" r="4.3"/><circle cx="7.5" cy="12.5" r="4.3"/></g><circle cx="15" cy="14.8" r="4.2" fill="#b86b00"/><circle cx="13.8" cy="13.6" r="1.2" fill="#fff5cc"/></svg>`;
+  }
+  if (idTema === "flores_septiembre") {
+    return `<svg viewBox="0 0 30 30"><g fill="${colorHex}"><ellipse cx="15" cy="5.5" rx="2.7" ry="4.8"/><ellipse cx="15" cy="24.5" rx="2.7" ry="4.8"/><ellipse cx="5.5" cy="15" rx="4.8" ry="2.7"/><ellipse cx="24.5" cy="15" rx="4.8" ry="2.7"/><ellipse cx="8.3" cy="8.3" rx="2.6" ry="4.5" transform="rotate(-45 8.3 8.3)"/><ellipse cx="21.7" cy="21.7" rx="2.6" ry="4.5" transform="rotate(-45 21.7 21.7)"/><ellipse cx="21.7" cy="8.3" rx="2.6" ry="4.5" transform="rotate(45 21.7 8.3)"/><ellipse cx="8.3" cy="21.7" rx="2.6" ry="4.5" transform="rotate(45 8.3 21.7)"/></g><circle cx="15" cy="15" r="5" fill="#7c3f00"/><circle cx="13.8" cy="13.8" r="1.3" fill="#ffd86b"/></svg>`;
+  }
+  if (idTema === "dia_madre") {
+    return `<svg viewBox="0 0 30 30"><ellipse cx="8" cy="22" rx="4.2" ry="2" transform="rotate(28 8 22)" fill="#4aa96c"/><path d="M15 25 C10 20 6 16.5 6 11.5 C6 7.5 9.3 5 12.6 7.5 C13.6 5.2 16.4 5.2 17.4 7.5 C20.7 5 24 7.5 24 11.5 C24 16.5 20 20 15 25 Z" fill="${colorHex}"/><circle cx="15" cy="12" r="3.6" fill="#fff2f7"/></svg>`;
+  }
+  if (idTema === "dia_padre") {
+    return idx % 2 === 0
+      ? `<svg viewBox="0 0 30 24"><path d="M3 5 L13.5 11.5 L3 18.5 Z" fill="${colorHex}"/><path d="M27 5 L16.5 11.5 L27 18.5 Z" fill="${colorHex}"/><rect x="12.5" y="8.5" width="5" height="6.5" rx="2" fill="#f6df9d"/></svg>`
+      : `<svg viewBox="0 0 28 28"><path d="M14 2 L17.3 9.8 L25.8 10.6 L19.4 16.2 L21.3 24.5 L14 20.1 L6.7 24.5 L8.6 16.2 L2.2 10.6 L10.7 9.8 Z" fill="${colorHex}"/></svg>`;
+  }
+  if (idTema === "dia_nino") {
+    return idx % 3 === 2
+      ? `<svg viewBox="0 0 28 28"><path d="M14 2 L17.4 9.8 L25.8 10.6 L19.4 16.2 L21.3 24.5 L14 20.1 L6.7 24.5 L8.6 16.2 L2.2 10.6 L10.7 9.8 Z" fill="${colorHex}"/></svg>`
+      : `<svg viewBox="0 0 26 32"><ellipse cx="13" cy="11.5" rx="8.5" ry="10.2" fill="${colorHex}"/><ellipse cx="10" cy="8.2" rx="2.1" ry="3.2" fill="rgba(255,255,255,.45)" transform="rotate(-18 10 8.2)"/><path d="M11.5 21.8 L14.5 21.8 L13 23.8 Z" fill="${colorHex}"/><path d="M13 23.8 Q15.5 27 12.5 30.5" fill="none" stroke="rgba(255,255,255,.55)" stroke-width="1.3"/></svg>`;
+  }
+  return "";
+}
+
 function aplicarFestividad(clave = festividadActiva()) {
   document.querySelectorAll(".luces-navidad").forEach(el => el.remove());
   const capaPrev = document.getElementById("nieveNavidad");
@@ -2582,7 +2613,7 @@ function aplicarFestividad(clave = festividadActiva()) {
     headerTop.insertAdjacentElement("afterend", cinta);
   }
 
-  // Guirnaldas laterales con cable ondulado, casquillos dorados, bombillos en gota y destellos
+  // Guirnaldas laterales exclusivas por festividad (luces en Navidad; corazones, flores, rosas, estrellas o globos en las demás)
   const esMovil = window.innerWidth < 640;
   ["izq", "der"].forEach((lado, lIdx) => {
     const tira = document.createElement("div");
@@ -2596,23 +2627,32 @@ function aplicarFestividad(clave = festividadActiva()) {
         <path d="M22 0 Q10 50 22 100 T22 200 T22 300 T22 400 T22 500 T22 600" fill="none" stroke="${tema.cable2}" stroke-width="1.3" stroke-dasharray="6 5"/>
       </g>
     </svg>`;
-    const total = esMovil ? 8 : 11;
+    const total = esMovil ? 7 : 10;
     for (let i = 0; i < total; i++) {
       const item = document.createElement("div");
       item.className = "luz-nav-item";
       const onda = i % 2 === 0 ? 1 : -1;
       const dir = lado === "izq" ? 1 : -1;
       item.style.setProperty("--desp", `${(esMovil ? 2 : 5) * onda * dir}px`);
-      item.style.setProperty("--ang", `${(esMovil ? 10 : 18) * onda * dir}deg`);
+      item.style.setProperty("--ang", `${(esMovil ? 8 : 14) * onda * dir}deg`);
 
-      const casquillo = document.createElement("span");
-      casquillo.className = "luz-casquillo";
-      const foco = document.createElement("span");
-      foco.className = `luz-nav ${tema.colores[(i + lIdx * 2) % tema.colores.length]}`;
-      foco.style.animationDelay = `${((i * 0.42 + lIdx * 0.95) % 2.6).toFixed(2)}s`;
-
-      item.appendChild(casquillo);
-      item.appendChild(foco);
+      if (tema.id === "navidad") {
+        const casquillo = document.createElement("span");
+        casquillo.className = "luz-casquillo";
+        const foco = document.createElement("span");
+        foco.className = `luz-nav ${tema.colores[(i + lIdx * 2) % tema.colores.length]}`;
+        foco.style.animationDelay = `${((i * 0.42 + lIdx * 0.95) % 2.6).toFixed(2)}s`;
+        item.appendChild(casquillo);
+        item.appendChild(foco);
+      } else {
+        const colorHex = tema.muestra[(i + lIdx) % tema.muestra.length];
+        const ad = document.createElement("span");
+        ad.className = "adorno-lat";
+        ad.style.setProperty("--brillo-lat", colorHex);
+        ad.style.animationDelay = `${((i * 0.48 + lIdx * 0.85) % 3.2).toFixed(2)}s`;
+        ad.innerHTML = svgAdornoLateral(tema.id, colorHex, i);
+        item.appendChild(ad);
+      }
 
       if (i % 3 === 1) {
         const est = document.createElement("span");
