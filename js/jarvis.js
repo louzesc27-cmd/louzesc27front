@@ -678,10 +678,15 @@
     renderChatActual();
 
     btnAbrir.addEventListener("click", () => {
-      panel.hidden = !panel.hidden;
-      if (!panel.hidden) { renderChatActual(); $("#jarvisInput")?.focus(); }
+      panel.hidden = false;
+      btnAbrir.hidden = true;
+      renderChatActual();
+      $("#jarvisInput")?.focus();
     });
-    $("#jarvisCerrar")?.addEventListener("click", () => { panel.hidden = true; });
+    $("#jarvisCerrar")?.addEventListener("click", () => {
+      panel.hidden = true;
+      btnAbrir.hidden = false;
+    });
 
     $("#jarvisHistorialBtn")?.addEventListener("click", () => {
       const d = $("#jarvisHistorialDrawer");
