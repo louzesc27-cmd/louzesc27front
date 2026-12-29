@@ -2692,6 +2692,42 @@ function aplicarFestividad(clave = festividadActiva()) {
   document.body.appendChild(capa);
 }
 
+const FEST_PREVIEW_PALETA = {
+  navidad:           { fondo: "#3a060e", sup: "#540f1b", borde: "#8c2a3a", oro: "#f2d492" },
+  anio_nuevo:        { fondo: "#110f1b", sup: "#1e1a2e", borde: "#5a4c78", oro: "#f6df9d" },
+  san_valentin:      { fondo: "#4d0822", sup: "#6e1336", borde: "#b53a66", oro: "#ffd1e0" },
+  flores_marzo:      { fondo: "#2b2205", sup: "#42350a", borde: "#9e7e18", oro: "#ffd84d" },
+  flores_septiembre: { fondo: "#331e05", sup: "#4f300a", borde: "#b3731b", oro: "#ffcf40" },
+  dia_madre:         { fondo: "#3b0e2e", sup: "#591846", borde: "#9e3d7e", oro: "#f9c8df" },
+  dia_padre:         { fondo: "#0d1c30", sup: "#162e4d", borde: "#365f94", oro: "#ebc988" },
+  dia_nino:          { fondo: "#241345", sup: "#381e66", borde: "#7648c2", oro: "#ffe066" },
+};
+
+function renderPreviewFestividad(f) {
+  const pal = FEST_PREVIEW_PALETA[f.id] || { fondo: "#40030a", sup: "#560c18", borde: "#7a2433", oro: "#e3c996" };
+  const latHtml = [0, 1, 2].map(i => {
+    const col = f.muestra[i % f.muestra.length];
+    return f.id === "navidad"
+      ? `<span class="fest-pv-bombillo" style="background:${col};box-shadow:0 0 6px ${col};"></span>`
+      : svgAdornoLateral(f.id, col, i);
+  }).join("");
+  return `<div class="fest-preview" aria-hidden="true" style="--pv-fondo:${pal.fondo};--pv-sup:${pal.sup};--pv-borde:${pal.borde};--pv-oro:${pal.oro};">
+    <div class="fest-pv-top">
+      <span class="fest-pv-marca"><span class="fest-pv-ico">${f.logoSvg}</span>Louze</span>
+      <span class="fest-pv-pill"></span>
+    </div>
+    <div class="fest-pv-cinta">${esc(f.cinta || f.nombre)}</div>
+    <div class="fest-pv-cuerpo">
+      <div class="fest-pv-lat izq">${latHtml}</div>
+      <div class="fest-pv-hero">
+        <div class="fest-pv-lineas"><span></span><span></span></div>
+        <div class="fest-pv-foto"></div>
+      </div>
+      <div class="fest-pv-lat der">${latHtml}</div>
+    </div>
+  </div>`;
+}
+
 function renderAdminFestividades() {
   const cont = $("#listaFestividades");
   if (!cont) return;
@@ -2709,7 +2745,8 @@ function renderAdminFestividades() {
   cont.innerHTML = FESTIVIDADES.map(f => {
     const on = f.id === actual;
     return `<article class="fest-card ${on ? "activa" : ""}">
-      <div>
+      <div style="display:grid;gap:8px;">
+        ${renderPreviewFestividad(f)}
         <div class="fest-card-top">
           <div>
             <h4>${esc(f.nombre)}</h4>
@@ -2717,7 +2754,7 @@ function renderAdminFestividades() {
           </div>
           ${on ? `<span class="fest-badge">Activa</span>` : ""}
         </div>
-        <p class="fest-desc" style="margin-top:8px;">${esc(f.desc)}</p>
+        <p class="fest-desc">${esc(f.desc)}</p>
       </div>
       <div style="display:grid;gap:10px;">
         <div class="fest-swatches">${f.muestra.map(c => `<span style="background:${c};"></span>`).join("")}</div>
