@@ -2422,7 +2422,8 @@ const FESTIVIDADES = [
     id: "navidad",
     nombre: "Navidad",
     fecha: "Diciembre",
-    desc: "Gorro navideño en el logo, guirnaldas de luces cálidas en gota y copos de nieve cayendo.",
+    cinta: "❄ Feliz Navidad · Regala brillo eterno con Louze ❄",
+    desc: "Fondo navideño con brillo pino y rubí, cinta festiva, gorro en el logo, guirnaldas y nieve.",
     colores: ["oro", "rojo", "crema", "verde"],
     muestra: ["#f5d37e", "#e83b4e", "#fff2d6", "#35bd74"],
     cable1: "rgba(227,201,150,.48)",
@@ -2437,7 +2438,8 @@ const FESTIVIDADES = [
     id: "anio_nuevo",
     nombre: "Año Nuevo",
     fecha: "31 Dic – 1 Ene",
-    desc: "Destello dorado en el logo, guirnaldas champán y plata con brillos de fiesta y confeti dorado.",
+    cinta: "✧ ¡Feliz Año Nuevo! · Empieza el año brillando con Louze ✧",
+    desc: "Paleta medianoche con champán y plata, cinta de fiesta, guirnaldas brillantes y confeti dorado.",
     colores: ["oro", "plata", "crema", "ambar"],
     muestra: ["#f5d37e", "#dce6f5", "#fff2d6", "#f59f00"],
     cable1: "rgba(246,223,157,.58)",
@@ -2452,7 +2454,8 @@ const FESTIVIDADES = [
     id: "san_valentin",
     nombre: "San Valentín",
     fecha: "14 de Febrero",
-    desc: "Corazón rubí en el logo, guirnaldas románticas en rojo, rosa y champán y lluvia de corazones.",
+    cinta: "♥ Especial San Valentín · Detalles con historia hechos con amor ♥",
+    desc: "Paleta rosa rubí romántica en toda la tienda, cinta de San Valentín, guirnaldas y lluvia de corazones.",
     colores: ["rojo", "rosa", "fucsia", "crema"],
     muestra: ["#e83b4e", "#f78fb3", "#e84393", "#fff2d6"],
     cable1: "rgba(247,143,179,.5)",
@@ -2467,7 +2470,8 @@ const FESTIVIDADES = [
     id: "flores_marzo",
     nombre: "Flores Amarillas (Marzo)",
     fecha: "21 de Marzo",
-    desc: "Flor amarilla primaveral en el logo, guirnaldas en amarillo sol, ámbar y verde hoja y flores cayendo.",
+    cinta: "✿ 21 de Marzo · Regala Flores Amarillas que brillan para siempre ✿",
+    desc: "Paleta dorada primaveral con amarillo sol y verde hoja, cinta temática, guirnaldas y flores cayendo.",
     colores: ["amarillo", "oro", "ambar", "verde"],
     muestra: ["#ffd43b", "#f5d37e", "#f59f00", "#35bd74"],
     cable1: "rgba(255,212,59,.55)",
@@ -2482,7 +2486,8 @@ const FESTIVIDADES = [
     id: "flores_septiembre",
     nombre: "Flores Amarillas (Septiembre)",
     fecha: "21 de Septiembre",
-    desc: "Girasol dorado en el logo, guirnaldas cálidas en amarillo oro y crema y pétalos amarillos flotando.",
+    cinta: "❀ 21 de Septiembre · Flores Amarillas y detalles dorados ❀",
+    desc: "Paleta ámbar y amarillo oro en toda la página, girasol en el logo, guirnaldas y pétalos amarillos.",
     colores: ["amarillo", "ambar", "crema", "oro"],
     muestra: ["#ffd43b", "#f59f00", "#fff2d6", "#f5d37e"],
     cable1: "rgba(245,184,65,.58)",
@@ -2497,7 +2502,8 @@ const FESTIVIDADES = [
     id: "dia_madre",
     nombre: "Día de la Madre",
     fecha: "Mayo",
-    desc: "Rosa perlada en el logo, guirnaldas elegantes en rosa, fucsia y champán y pétalos con corazones.",
+    cinta: "❀ Especial Día de la Madre · Joyas que celebran su amor ❀",
+    desc: "Paleta ciruela rosada y perla en toda la tienda, cinta especial, guirnaldas y pétalos con corazones.",
     colores: ["rosa", "fucsia", "crema", "oro"],
     muestra: ["#f78fb3", "#e84393", "#fff2d6", "#f5d37e"],
     cable1: "rgba(247,143,179,.54)",
@@ -2512,7 +2518,8 @@ const FESTIVIDADES = [
     id: "dia_padre",
     nombre: "Día del Padre",
     fecha: "Junio",
-    desc: "Corbatín dorado en el logo, guirnaldas sobrias en azul real, oro y bronce y estrellas doradas.",
+    cinta: "★ Especial Día del Padre · Detalles clásicos en acero inoxidable ★",
+    desc: "Paleta azul marino y dorado clásico en toda la tienda, corbatín en el logo, guirnaldas y estrellas.",
     colores: ["azul", "oro", "bronce", "plata"],
     muestra: ["#4c8bf5", "#f5d37e", "#cd7f32", "#dce6f5"],
     cable1: "rgba(227,201,150,.5)",
@@ -2527,7 +2534,8 @@ const FESTIVIDADES = [
     id: "dia_nino",
     nombre: "Día del Niño",
     fecha: "Julio",
-    desc: "Estrella alegre en el logo, guirnaldas multicolor vibrantes y confeti de colores flotando.",
+    cinta: "★ Feliz Día del Niño · Detalles llenos de color y alegría ★",
+    desc: "Paleta alegre en índigo y amarillo brillante, cinta festiva, guirnaldas multicolor y confeti.",
     colores: ["turquesa", "coral", "amarillo", "lila", "lima"],
     muestra: ["#2ec4b6", "#ff6b6b", "#ffd43b", "#b197fc", "#94d82d"],
     cable1: "rgba(255,212,59,.5)",
@@ -2550,13 +2558,29 @@ function aplicarFestividad(clave = festividadActiva()) {
   document.querySelectorAll(".luces-navidad").forEach(el => el.remove());
   const capaPrev = document.getElementById("nieveNavidad");
   if (capaPrev) capaPrev.remove();
+  const cintaPrev = document.getElementById("cintaFestividad");
+  if (cintaPrev) cintaPrev.remove();
   const adorno = document.getElementById("logoAdorno");
   if (adorno) adorno.innerHTML = "";
 
   const tema = FESTIVIDADES.find(f => f.id === clave);
-  if (!tema) return;
+  if (!tema) {
+    delete document.documentElement.dataset.festividad;
+    return;
+  }
 
+  document.documentElement.dataset.festividad = tema.id;
   if (adorno && tema.logoSvg) adorno.innerHTML = tema.logoSvg;
+
+  // Cinta temática debajo del encabezado
+  const headerTop = document.querySelector("header.top");
+  if (headerTop && tema.cinta) {
+    const cinta = document.createElement("div");
+    cinta.id = "cintaFestividad";
+    cinta.className = "cinta-festividad";
+    cinta.textContent = tema.cinta;
+    headerTop.insertAdjacentElement("afterend", cinta);
+  }
 
   // Guirnaldas laterales con cable ondulado, casquillos dorados, bombillos en gota y destellos
   const esMovil = window.innerWidth < 640;
@@ -2613,13 +2637,13 @@ function aplicarFestividad(clave = festividadActiva()) {
     copo.className = "copo-nieve";
     copo.textContent = tema.particulas[i % tema.particulas.length];
     copo.style.color = tema.coloresParticulas[i % tema.coloresParticulas.length];
-    const tam = 8 + Math.random() * 9;
+    const tam = 11 + Math.random() * 11;
     const dur = 8 + Math.random() * 9;
     const delay = -Math.random() * dur;
     const vaiven = (Math.random() > 0.5 ? 1 : -1) * (10 + Math.random() * 24);
     copo.style.left = `${(Math.random() * 100).toFixed(1)}%`;
     copo.style.fontSize = `${tam.toFixed(1)}px`;
-    copo.style.opacity = (0.3 + Math.random() * 0.52).toFixed(2);
+    copo.style.opacity = (0.42 + Math.random() * 0.48).toFixed(2);
     copo.style.animationDuration = `${dur.toFixed(1)}s`;
     copo.style.animationDelay = `${delay.toFixed(1)}s`;
     copo.style.setProperty("--vaiven", `${vaiven.toFixed(0)}px`);

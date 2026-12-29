@@ -19,7 +19,7 @@
   :focus-visible { outline: 2px solid var(--oro); outline-offset: 2px; }
 
   /* Encabezado */
-  .top { position: sticky; top: 0; z-index: 15; display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: rgba(64,3,10,.95); backdrop-filter: blur(8px); border-bottom: 1px solid var(--borde); }
+  .top { position: sticky; top: 0; z-index: 15; display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: var(--fondo); background: color-mix(in srgb, var(--fondo) 94%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--borde); transition: background .35s ease, border-color .35s ease; }
   @media (min-width: 720px) { .top { padding: 12px max(28px, calc((100% - 1168px) / 2)); } }
   .top-izq { display: flex; align-items: center; gap: 10px; min-width: 0; }
   .btn-menu { width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--borde); background: var(--hundido); color: var(--oro); display: grid; place-items: center; flex: none; }
@@ -208,12 +208,12 @@
   #tienda, #catalogos { scroll-margin-top: 104px; }
   .nav a[aria-current="page"] { color: var(--oro); border-color: var(--oro); }
   @media (max-width: 719px) {
-    .top { backdrop-filter: none; background: rgba(64,3,10,.98); z-index: 25; }
+    .top { backdrop-filter: none; background: var(--fondo); z-index: 25; }
     .nav {
       position: fixed; top: 59px; left: 0; bottom: 0; width: min(268px, 78vw); z-index: 26;
       display: flex; flex-direction: column; gap: 6px; padding: 16px 14px;
-      background: linear-gradient(180deg, #5c0e1c 0%, #44050e 100%);
-      border-right: 1px solid rgba(227,201,150,.35); box-shadow: 10px 0 28px rgba(0,0,0,.45);
+      background: linear-gradient(180deg, var(--superficie) 0%, var(--fondo) 100%);
+      border-right: 1px solid var(--borde); box-shadow: 10px 0 28px rgba(0,0,0,.45);
       overflow-y: auto;
       transform: translateX(-105%); opacity: 0; visibility: hidden; pointer-events: none;
       transition: transform .28s cubic-bezier(.22, 1, .36, 1), opacity .22s ease, visibility .28s ease;
@@ -523,7 +523,7 @@
   .fest-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; background: var(--superficie); border: 1px solid var(--borde); border-radius: 14px; padding: 14px 16px; }
   .fest-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
   .fest-card { background: var(--superficie); border: 1px solid var(--borde); border-radius: 14px; padding: 14px 16px; display: grid; gap: 10px; align-content: space-between; transition: border-color .18s ease, box-shadow .18s ease; }
-  .fest-card.activa { border-color: var(--oro); box-shadow: 0 0 0 1px rgba(227,201,150,.45), 0 8px 24px rgba(0,0,0,.28); background: linear-gradient(160deg, rgba(112,24,41,.92), rgba(64,3,10,.96)); }
+  .fest-card.activa { border-color: var(--oro); box-shadow: 0 0 0 1px rgba(227,201,150,.45), 0 8px 24px rgba(0,0,0,.28); background: linear-gradient(160deg, var(--superficie), var(--hundido)); }
   .fest-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
   .fest-card h4 { font-family: "Marcellus", serif; font-weight: 400; color: var(--oro); font-size: 1.08rem; }
   .fest-fecha { font-size: .78rem; color: var(--texto2); display: block; margin-top: 2px; }
@@ -532,6 +532,123 @@
   .fest-swatches { display: flex; gap: 6px; align-items: center; }
   .fest-swatches span { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(255,255,255,.35); }
   .fest-card .btn, .fest-card .btn-sec { width: 100%; justify-content: center; padding: 9px 12px; font-size: .86rem; }
+
+  /* Cinta festiva superior y paletas exclusivas por festividad */
+  .cinta-festividad {
+    text-align: center;
+    padding: 8px 16px;
+    font-size: .84rem;
+    font-weight: 600;
+    letter-spacing: .04em;
+    color: var(--oro);
+    background: linear-gradient(90deg, transparent, var(--superficie) 20%, var(--superficie) 80%, transparent);
+    border-bottom: 1px solid var(--borde);
+  }
+  body { transition: background .35s ease, color .35s ease; }
+
+  html[data-festividad="navidad"] {
+    --fondo: #3a060e;
+    --superficie: #540f1b;
+    --hundido: #240308;
+    --borde: #8c2a3a;
+    --oro: #f2d492;
+  }
+  html[data-festividad="navidad"] body {
+    background-image: radial-gradient(circle at 12% 0%, rgba(28,118,67,.28), transparent 42%), radial-gradient(circle at 88% 0%, rgba(200,30,48,.3), transparent 42%);
+  }
+
+  html[data-festividad="anio_nuevo"] {
+    --fondo: #110f1b;
+    --superficie: #1e1a2e;
+    --hundido: #090810;
+    --borde: #5a4c78;
+    --oro: #f6df9d;
+    --texto2: #cfc8e0;
+    --sin-foto: radial-gradient(circle at 50% 35%, #2f2847 0%, #090810 80%);
+  }
+  html[data-festividad="anio_nuevo"] body {
+    background-image: radial-gradient(circle at 15% 0%, rgba(246,223,157,.22), transparent 42%), radial-gradient(circle at 85% 0%, rgba(190,210,245,.18), transparent 42%);
+  }
+
+  html[data-festividad="san_valentin"] {
+    --fondo: #4d0822;
+    --superficie: #6e1336;
+    --hundido: #330416;
+    --borde: #b53a66;
+    --oro: #ffd1e0;
+    --texto2: #f0bfd0;
+    --sin-foto: radial-gradient(circle at 50% 35%, #8a1d47 0%, #330416 80%);
+  }
+  html[data-festividad="san_valentin"] body {
+    background-image: radial-gradient(circle at 15% 0%, rgba(247,143,179,.28), transparent 45%), radial-gradient(circle at 85% 0%, rgba(232,59,78,.28), transparent 45%);
+  }
+
+  html[data-festividad="flores_marzo"] {
+    --fondo: #2b2205;
+    --superficie: #42350a;
+    --hundido: #1c1603;
+    --borde: #9e7e18;
+    --oro: #ffd84d;
+    --crema: #fff9e6;
+    --texto2: #e6d69c;
+    --sin-foto: radial-gradient(circle at 50% 35%, #5c490d 0%, #1c1603 80%);
+  }
+  html[data-festividad="flores_marzo"] body {
+    background-image: radial-gradient(circle at 15% 0%, rgba(255,212,59,.28), transparent 45%), radial-gradient(circle at 85% 0%, rgba(62,196,124,.22), transparent 45%);
+  }
+
+  html[data-festividad="flores_septiembre"] {
+    --fondo: #331e05;
+    --superficie: #4f300a;
+    --hundido: #211303;
+    --borde: #b3731b;
+    --oro: #ffcf40;
+    --crema: #fff8e6;
+    --texto2: #ebd0a0;
+    --sin-foto: radial-gradient(circle at 50% 35%, #69400e 0%, #211303 80%);
+  }
+  html[data-festividad="flores_septiembre"] body {
+    background-image: radial-gradient(circle at 15% 0%, rgba(255,207,64,.3), transparent 45%), radial-gradient(circle at 85% 0%, rgba(245,159,0,.24), transparent 45%);
+  }
+
+  html[data-festividad="dia_madre"] {
+    --fondo: #3b0e2e;
+    --superficie: #591846;
+    --hundido: #26071d;
+    --borde: #9e3d7e;
+    --oro: #f9c8df;
+    --texto2: #e8bfd6;
+    --sin-foto: radial-gradient(circle at 50% 35%, #73225b 0%, #26071d 80%);
+  }
+  html[data-festividad="dia_madre"] body {
+    background-image: radial-gradient(circle at 15% 0%, rgba(247,143,179,.28), transparent 45%), radial-gradient(circle at 85% 0%, rgba(227,201,150,.22), transparent 45%);
+  }
+
+  html[data-festividad="dia_padre"] {
+    --fondo: #0d1c30;
+    --superficie: #162e4d;
+    --hundido: #07111f;
+    --borde: #365f94;
+    --oro: #ebc988;
+    --texto2: #bdd0e8;
+    --sin-foto: radial-gradient(circle at 50% 35%, #20426e 0%, #07111f 80%);
+  }
+  html[data-festividad="dia_padre"] body {
+    background-image: radial-gradient(circle at 15% 0%, rgba(76,139,245,.24), transparent 45%), radial-gradient(circle at 85% 0%, rgba(235,201,136,.2), transparent 45%);
+  }
+
+  html[data-festividad="dia_nino"] {
+    --fondo: #241345;
+    --superficie: #381e66;
+    --hundido: #170b2e;
+    --borde: #7648c2;
+    --oro: #ffe066;
+    --texto2: #d6c5f5;
+    --sin-foto: radial-gradient(circle at 50% 35%, #4d298a 0%, #170b2e 80%);
+  }
+  html[data-festividad="dia_nino"] body {
+    background-image: radial-gradient(circle at 15% 0%, rgba(46,196,182,.26), transparent 42%), radial-gradient(circle at 85% 0%, rgba(255,107,107,.24), transparent 42%);
+  }
   @keyframes caerNieve {
     0% { transform: translate3d(0, -10px, 0) rotate(0deg); }
     50% { transform: translate3d(var(--vaiven, 18px), 52vh, 0) rotate(180deg); }
