@@ -2423,7 +2423,7 @@ const FESTIVIDADES = [
     nombre: "Navidad",
     fecha: "Diciembre · Auto: 1–28 Dic",
     cinta: "❄ Feliz Navidad · Regala brillo eterno con Louze ❄",
-    desc: "Fondo navideño con brillo pino y rubí, cinta festiva, gorro en el logo, guirnaldas y nieve.",
+    desc: "Vinotinto Louze con gorro navideño en el logo, luces en gota a los lados, cinta y copos de nieve.",
     colores: ["oro", "rojo", "crema", "verde"],
     muestra: ["#f5d37e", "#e83b4e", "#fff2d6", "#35bd74"],
     cable1: "rgba(227,201,150,.48)",
@@ -2439,7 +2439,7 @@ const FESTIVIDADES = [
     nombre: "Año Nuevo",
     fecha: "31 Dic – 1 Ene · Auto: 29 Dic–2 Ene",
     cinta: "✧ ¡Feliz Año Nuevo! · Empieza el año brillando con Louze ✧",
-    desc: "Paleta medianoche con champán y plata, cinta de fiesta, estrellas laterales y confeti dorado.",
+    desc: "Vinotinto Louze con destellos champán y plata, cinta de fiesta, estrellas laterales y confeti dorado.",
     colores: ["oro", "plata", "crema", "ambar"],
     muestra: ["#f5d37e", "#dce6f5", "#fff2d6", "#f59f00"],
     cable1: "rgba(246,223,157,.58)",
@@ -2455,7 +2455,7 @@ const FESTIVIDADES = [
     nombre: "Día de los Reyes Magos",
     fecha: "6 de Enero · Auto: 3–7 Ene",
     cinta: "★ Feliz Día de los Reyes Magos · Regalos reales con Louze ★",
-    desc: "Paleta púrpura real y oro, corona con gemas en el logo, coronas y Estrellas de Belén a los lados.",
+    desc: "Vinotinto Louze con corona con gemas en el logo, coronas y Estrellas de Belén a los lados.",
     colores: ["oro", "lila", "turquesa", "rojo"],
     muestra: ["#f5d37e", "#b197fc", "#2ec4b6", "#e83b4e"],
     cable1: "rgba(245,211,126,.58)",
@@ -2471,7 +2471,7 @@ const FESTIVIDADES = [
     nombre: "San Valentín",
     fecha: "14 de Febrero · Auto: 10–15 Feb",
     cinta: "♥ Especial San Valentín · Detalles con historia hechos con amor ♥",
-    desc: "Paleta rosa rubí romántica en toda la tienda, cinta de San Valentín, guirnaldas y lluvia de corazones.",
+    desc: "Vinotinto Louze con corazón en el logo, guirnaldas de corazones laterales, cinta y lluvia romántica.",
     colores: ["rojo", "rosa", "fucsia", "crema"],
     muestra: ["#e83b4e", "#f78fb3", "#e84393", "#fff2d6"],
     cable1: "rgba(247,143,179,.5)",
@@ -2487,7 +2487,7 @@ const FESTIVIDADES = [
     nombre: "Flores Amarillas (Marzo)",
     fecha: "21 de Marzo · Auto: 19–22 Mar",
     cinta: "✿ 21 de Marzo · Regala Flores Amarillas que brillan para siempre ✿",
-    desc: "Paleta dorada primaveral con amarillo sol y verde hoja, cinta temática, guirnaldas y flores cayendo.",
+    desc: "Vinotinto Louze con flor amarilla en el logo, guirnaldas de flores con hojas, cinta y pétalos dorados.",
     colores: ["amarillo", "oro", "ambar", "verde"],
     muestra: ["#ffd43b", "#f5d37e", "#f59f00", "#35bd74"],
     cable1: "rgba(255,212,59,.55)",
@@ -2503,7 +2503,7 @@ const FESTIVIDADES = [
     nombre: "Flores Amarillas (Septiembre)",
     fecha: "21 de Septiembre · Auto: 19–22 Sep",
     cinta: "❀ 21 de Septiembre · Flores Amarillas y detalles dorados ❀",
-    desc: "Paleta ámbar y amarillo oro en toda la página, girasol en el logo, guirnaldas y pétalos amarillos.",
+    desc: "Vinotinto Louze con girasol en el logo, guirnaldas de girasoles laterales, cinta y pétalos amarillos.",
     colores: ["amarillo", "ambar", "crema", "oro"],
     muestra: ["#ffd43b", "#f59f00", "#fff2d6", "#f5d37e"],
     cable1: "rgba(245,184,65,.58)",
@@ -2519,7 +2519,7 @@ const FESTIVIDADES = [
     nombre: "Día de la Madre",
     fecha: "2.º domingo de Mayo · Auto: 5 días antes",
     cinta: "❀ Especial Día de la Madre · Joyas que celebran su amor ❀",
-    desc: "Paleta ciruela rosada y perla en toda la tienda, cinta especial, guirnaldas y pétalos con corazones.",
+    desc: "Vinotinto Louze con rosa perlada en el logo, guirnaldas de rosas laterales, cinta y pétalos suaves.",
     colores: ["rosa", "fucsia", "crema", "oro"],
     muestra: ["#f78fb3", "#e84393", "#fff2d6", "#f5d37e"],
     cable1: "rgba(247,143,179,.54)",
@@ -2535,7 +2535,7 @@ const FESTIVIDADES = [
     nombre: "Día del Padre",
     fecha: "3.er domingo de Junio · Auto: 5 días antes",
     cinta: "★ Especial Día del Padre · Detalles clásicos en acero inoxidable ★",
-    desc: "Paleta azul marino y dorado clásico en toda la tienda, corbatín en el logo, guirnaldas y estrellas.",
+    desc: "Vinotinto Louze con corbatín en el logo, detalles clásicos dorados a los lados, cinta y estrellas.",
     colores: ["azul", "oro", "bronce", "plata"],
     muestra: ["#4c8bf5", "#f5d37e", "#cd7f32", "#dce6f5"],
     cable1: "rgba(227,201,150,.5)",
@@ -2551,7 +2551,7 @@ const FESTIVIDADES = [
     nombre: "Día del Niño",
     fecha: "3.er domingo de Julio · Auto: 5 días antes",
     cinta: "★ Feliz Día del Niño · Detalles llenos de color y alegría ★",
-    desc: "Paleta alegre en índigo y amarillo brillante, cinta festiva, guirnaldas multicolor y confeti.",
+    desc: "Vinotinto Louze con estrella alegre en el logo, globos y estrellas multicolor a los lados y confeti.",
     colores: ["turquesa", "coral", "amarillo", "lila", "lima"],
     muestra: ["#2ec4b6", "#ff6b6b", "#ffd43b", "#b197fc", "#94d82d"],
     cable1: "rgba(255,212,59,.5)",
@@ -2748,27 +2748,27 @@ function aplicarFestividad(clave = festividadActiva()) {
   document.body.appendChild(capa);
 }
 
-const FEST_PREVIEW_PALETA = {
-  navidad:           { fondo: "#3a060e", sup: "#540f1b", borde: "#8c2a3a", oro: "#f2d492" },
-  anio_nuevo:        { fondo: "#110f1b", sup: "#1e1a2e", borde: "#5a4c78", oro: "#f6df9d" },
-  reyes_magos:       { fondo: "#1e0e38", sup: "#301857", borde: "#6b3fa8", oro: "#f5d37e" },
-  san_valentin:      { fondo: "#4d0822", sup: "#6e1336", borde: "#b53a66", oro: "#ffd1e0" },
-  flores_marzo:      { fondo: "#2b2205", sup: "#42350a", borde: "#9e7e18", oro: "#ffd84d" },
-  flores_septiembre: { fondo: "#331e05", sup: "#4f300a", borde: "#b3731b", oro: "#ffcf40" },
-  dia_madre:         { fondo: "#3b0e2e", sup: "#591846", borde: "#9e3d7e", oro: "#f9c8df" },
-  dia_padre:         { fondo: "#0d1c30", sup: "#162e4d", borde: "#365f94", oro: "#ebc988" },
-  dia_nino:          { fondo: "#241345", sup: "#381e66", borde: "#7648c2", oro: "#ffe066" },
+const FEST_PREVIEW_ACENTO = {
+  navidad:           { a1: "rgba(53,189,116,.24)",  a2: "rgba(232,59,78,.28)",  linea: "rgba(242,212,146,.55)", texto: "#f5d896" },
+  anio_nuevo:        { a1: "rgba(246,223,157,.28)", a2: "rgba(220,230,245,.2)", linea: "rgba(246,223,157,.6)",  texto: "#f7e4a8" },
+  reyes_magos:       { a1: "rgba(245,211,126,.28)", a2: "rgba(177,151,252,.22)", linea: "rgba(245,211,126,.55)", texto: "#f5d37e" },
+  san_valentin:      { a1: "rgba(247,143,179,.28)", a2: "rgba(232,59,78,.26)",  linea: "rgba(247,143,179,.55)", texto: "#ffd3e2" },
+  flores_marzo:      { a1: "rgba(255,212,59,.26)",  a2: "rgba(62,196,124,.2)",  linea: "rgba(255,216,77,.55)",  texto: "#ffe066" },
+  flores_septiembre: { a1: "rgba(255,207,64,.28)",  a2: "rgba(245,159,0,.22)",  linea: "rgba(255,207,64,.55)",  texto: "#ffd966" },
+  dia_madre:         { a1: "rgba(247,143,179,.26)", a2: "rgba(227,201,150,.24)", linea: "rgba(249,200,223,.55)", texto: "#fad0e4" },
+  dia_padre:         { a1: "rgba(227,201,150,.26)", a2: "rgba(158,197,255,.2)", linea: "rgba(227,201,150,.58)", texto: "#f0d7a0" },
+  dia_nino:          { a1: "rgba(255,224,102,.26)", a2: "rgba(46,196,182,.22)", linea: "rgba(255,224,102,.55)", texto: "#ffe37a" },
 };
 
 function renderPreviewFestividad(f) {
-  const pal = FEST_PREVIEW_PALETA[f.id] || { fondo: "#40030a", sup: "#560c18", borde: "#7a2433", oro: "#e3c996" };
+  const ac = FEST_PREVIEW_ACENTO[f.id] || { a1: "transparent", a2: "transparent", linea: "#7a2433", texto: "#e3c996" };
   const latHtml = [0, 1, 2].map(i => {
     const col = f.muestra[i % f.muestra.length];
     return f.id === "navidad"
       ? `<span class="fest-pv-bombillo" style="background:${col};box-shadow:0 0 6px ${col};"></span>`
       : svgAdornoLateral(f.id, col, i);
   }).join("");
-  return `<div class="fest-preview" aria-hidden="true" style="--pv-fondo:${pal.fondo};--pv-sup:${pal.sup};--pv-borde:${pal.borde};--pv-oro:${pal.oro};">
+  return `<div class="fest-preview" aria-hidden="true" style="--pv-acento:${ac.a1};--pv-acento2:${ac.a2};--pv-linea:${ac.linea};--pv-texto:${ac.texto};">
     <div class="fest-pv-top">
       <span class="fest-pv-marca"><span class="fest-pv-ico">${f.logoSvg}</span>Louze</span>
       <span class="fest-pv-pill"></span>
