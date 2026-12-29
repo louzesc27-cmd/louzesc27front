@@ -489,6 +489,50 @@
     <button class="btn" type="submit">Cambiar código</button>
     <button class="btn-sec" type="button" id="cerrarSesion">Cerrar sesión en este dispositivo</button>
   </form>
+
+  <!-- Asistente IA (Louze IA / Jarvis) exclusivo para Acceso emprendedor -->
+  <button type="button" class="jarvis-fab" id="btnAbrirJarvis" aria-label="Abrir asistente IA de Louze">
+    <span class="jarvis-fab-ico" aria-hidden="true">✦</span>
+    <span>Louze IA</span>
+  </button>
+
+  <aside class="jarvis-panel" id="jarvisPanel" hidden aria-label="Asistente IA de Louze">
+    <div class="jarvis-head">
+      <div class="jarvis-titulo">
+        <span class="jarvis-dot" aria-hidden="true">✦</span>
+        <div>
+          <strong>Louze IA</strong>
+          <small>Asistente del emprendedor · voz y texto</small>
+        </div>
+      </div>
+      <div class="jarvis-head-acc">
+        <button type="button" class="jarvis-ico-btn" id="jarvisVozToggle" title="Activar respuesta con voz" aria-label="Activar respuesta con voz">🔊</button>
+        <button type="button" class="jarvis-ico-btn" id="jarvisCerrar" aria-label="Cerrar asistente">✕</button>
+      </div>
+    </div>
+
+    <div class="jarvis-mensajes" id="jarvisMensajes">
+      <div class="jarvis-msg ia">
+        <div class="jarvis-burbuja">¡Hola! Soy <strong>Louze IA</strong>. Háblame por voz o escríbeme para cargar productos (puedes adjuntar fotos con 📷), cambiar precios/stock, registrar gastos, activar festividades o consultar tu caja.</div>
+      </div>
+    </div>
+
+    <div class="jarvis-sugerencias" id="jarvisSugerencias">
+      <button type="button" data-jarvis-prompt="¿Cuánto vendí hoy y esta semana?">📊 Ventas de hoy</button>
+      <button type="button" data-jarvis-prompt="¿Qué productos tienen poco stock o están agotados?">📦 Stock bajo</button>
+      <button type="button" data-jarvis-prompt="Activa el modo automático de festividades">✨ Festividades auto</button>
+    </div>
+
+    <div class="jarvis-fotos-prev" id="jarvisFotosPreview" hidden></div>
+
+    <form class="jarvis-form" id="jarvisForm">
+      <input type="file" id="jarvisFotoInput" accept="image/*" multiple hidden>
+      <button type="button" class="jarvis-ico-btn" id="jarvisFotoBtn" title="Adjuntar fotos de producto" aria-label="Adjuntar fotos">📷</button>
+      <button type="button" class="jarvis-ico-btn" id="jarvisMic" title="Hablar por voz" aria-label="Hablar por voz">🎙️</button>
+      <input type="text" id="jarvisInput" placeholder="Ej: Crea un collar corazón en Collares a 45.000 stock 5" autocomplete="off">
+      <button type="submit" class="btn jarvis-enviar" aria-label="Enviar">➤</button>
+    </form>
+  </aside>
 </section>
 
 <!-- Crear o editar producto -->
@@ -547,5 +591,6 @@
 <script src="js/facturas.js"></script>
 <script src="js/estadisticas.js"></script>
 <script src="js/hero.js"></script>
+<script src="js/jarvis.js"></script>
 </body>
 </html>
