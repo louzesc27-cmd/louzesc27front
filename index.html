@@ -29,12 +29,7 @@
     <div class="marca">
       <span class="logo-wrap">
         <img class="logo" alt="">
-        <svg class="gorro-navidad" viewBox="0 0 40 34" aria-hidden="true">
-          <path d="M5 24 C8 9, 22 3, 33 11 C28 13, 25 18, 25 24 Z" fill="#c81e30"/>
-          <path d="M31 10 C35 12, 36 17, 34 20" stroke="#c81e30" stroke-width="5" stroke-linecap="round" fill="none"/>
-          <rect x="3" y="21" width="24" height="7" rx="3.5" fill="#fff7ec"/>
-          <circle cx="34" cy="20" r="4.2" fill="#fff7ec"/>
-        </svg>
+        <span class="logo-adorno" id="logoAdorno" aria-hidden="true"></span>
       </span>
       <span id="marca"></span>
     </div>
@@ -319,6 +314,7 @@
     <button class="chip" data-tab="tabPagos">Pagos</button>
     <button class="chip" data-tab="tabCatalogos">Catálogos</button>
     <button class="chip" data-tab="tabNosotros">Quiénes somos</button>
+    <button class="chip" data-tab="tabFestividades">Festividades</button>
     <button class="chip" data-tab="tabTienda">Tienda</button>
   </div>
 
@@ -425,6 +421,17 @@
       <textarea data-nos="cierre" rows="4"></textarea>
     </label>
     <button type="button" class="btn" id="verNosotros">Ver cómo quedó</button>
+  </div>
+
+  <div class="seccion" id="tabFestividades" hidden>
+    <div class="fest-head">
+      <div>
+        <h3 style="font-family:'Marcellus',serif;font-weight:400;color:var(--oro);font-size:1.3rem;">Temáticas por festividad</h3>
+        <p class="sub" id="festEstadoTexto">Activa o desactiva manualmente la decoración especial de la tienda. El cambio se guarda en la nube para todas las visitas.</p>
+      </div>
+      <button type="button" class="btn-sec" id="btnDesactivarFestividad">Desactivar festividad (Modo normal)</button>
+    </div>
+    <div class="fest-grid" id="listaFestividades"></div>
   </div>
 
   <form class="seccion form" id="tabTienda" hidden>

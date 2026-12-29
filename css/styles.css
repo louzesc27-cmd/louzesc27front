@@ -469,9 +469,12 @@
   .guia-botones { display: flex; gap: 8px; margin-left: auto; }
   .guia-foco { position: relative; z-index: 12; outline: 2.5px solid var(--oro) !important; outline-offset: 4px; box-shadow: 0 0 0 6px rgba(227,201,150,.22), 0 0 28px rgba(227,201,150,.35) !important; border-radius: 14px; transition: box-shadow .25s ease; }
 
-  /* Decoración navideña (gorro en logo, guirnaldas de luces laterales y copos de nieve) */
+  /* Decoración por festividades (adorno en logo, guirnaldas laterales y partículas cayendo) */
   .logo-wrap { position: relative; display: inline-flex; align-items: center; }
-  .gorro-navidad { position: absolute; top: -11px; left: -7px; width: 25px; height: 21px; transform: rotate(-16deg); filter: drop-shadow(0 2px 3px rgba(0,0,0,.45)); pointer-events: none; }
+  .logo-adorno { position: absolute; top: -11px; left: -7px; width: 25px; height: 22px; pointer-events: none; display: inline-flex; align-items: center; justify-content: center; }
+  .logo-adorno:empty { display: none; }
+  .logo-adorno svg { width: 100%; height: 100%; filter: drop-shadow(0 2px 3px rgba(0,0,0,.45)); }
+  .gorro-navidad { transform: rotate(-16deg); }
   .luces-navidad { position: fixed; top: 64px; bottom: 12px; width: 42px; z-index: 8; pointer-events: none; display: flex; flex-direction: column; justify-content: space-around; align-items: center; }
   .luces-navidad.izq { left: 4px; }
   .luces-navidad.der { right: 4px; }
@@ -484,7 +487,18 @@
   .luz-nav.rojo { background: radial-gradient(circle at 38% 35%, #ffc2cb, #e83b4e 55%, #991327); box-shadow: 0 0 12px 3px rgba(232,59,78,.82), 0 0 22px 4px rgba(232,59,78,.3); }
   .luz-nav.crema { background: radial-gradient(circle at 38% 35%, #ffffff, #fff2d6 60%, #d9bd8a); box-shadow: 0 0 12px 3px rgba(255,247,234,.85), 0 0 22px 4px rgba(227,201,150,.32); }
   .luz-nav.verde { background: radial-gradient(circle at 38% 35%, #c4ffdf, #35bd74 55%, #166b3f); box-shadow: 0 0 12px 3px rgba(62,196,124,.78), 0 0 22px 4px rgba(62,196,124,.26); }
-  .estrella-nav { position: absolute; top: -4px; right: -10px; font-size: 9px; color: #f6df9d; text-shadow: 0 0 8px rgba(246,223,157,.95); opacity: .85; animation: destelloEstrella 3.2s ease-in-out infinite; }
+  .luz-nav.plata { background: radial-gradient(circle at 38% 35%, #ffffff, #dce6f5 55%, #8a9bb5); box-shadow: 0 0 12px 3px rgba(220,230,245,.82), 0 0 22px 4px rgba(220,230,245,.28); }
+  .luz-nav.rosa { background: radial-gradient(circle at 38% 35%, #ffe6f0, #f78fb3 55%, #c44569); box-shadow: 0 0 12px 3px rgba(247,143,179,.82), 0 0 22px 4px rgba(247,143,179,.3); }
+  .luz-nav.fucsia { background: radial-gradient(circle at 38% 35%, #ffd6ec, #e84393 55%, #991a58); box-shadow: 0 0 12px 3px rgba(232,67,147,.8), 0 0 22px 4px rgba(232,67,147,.28); }
+  .luz-nav.amarillo { background: radial-gradient(circle at 38% 35%, #fffce0, #ffd43b 55%, #d69e00); box-shadow: 0 0 12px 3px rgba(255,212,59,.88), 0 0 22px 4px rgba(255,212,59,.35); }
+  .luz-nav.ambar { background: radial-gradient(circle at 38% 35%, #fff0c2, #f59f00 55%, #a86400); box-shadow: 0 0 12px 3px rgba(245,159,0,.82), 0 0 22px 4px rgba(245,159,0,.3); }
+  .luz-nav.azul { background: radial-gradient(circle at 38% 35%, #d6e9ff, #4c8bf5 55%, #1d4d9f); box-shadow: 0 0 12px 3px rgba(76,139,245,.8), 0 0 22px 4px rgba(76,139,245,.28); }
+  .luz-nav.bronce { background: radial-gradient(circle at 38% 35%, #ffe6cc, #cd7f32 55%, #7c4714); box-shadow: 0 0 12px 3px rgba(205,127,50,.8), 0 0 22px 4px rgba(205,127,50,.28); }
+  .luz-nav.turquesa { background: radial-gradient(circle at 38% 35%, #d6fff9, #2ec4b6 55%, #12746b); box-shadow: 0 0 12px 3px rgba(46,196,182,.82), 0 0 22px 4px rgba(46,196,182,.28); }
+  .luz-nav.coral { background: radial-gradient(circle at 38% 35%, #ffe0d6, #ff6b6b 55%, #b83232); box-shadow: 0 0 12px 3px rgba(255,107,107,.82), 0 0 22px 4px rgba(255,107,107,.3); }
+  .luz-nav.lila { background: radial-gradient(circle at 38% 35%, #f3e6ff, #b197fc 55%, #6741d9); box-shadow: 0 0 12px 3px rgba(177,151,252,.82), 0 0 22px 4px rgba(177,151,252,.28); }
+  .luz-nav.lima { background: radial-gradient(circle at 38% 35%, #efffd6, #94d82d 55%, #5c940d); box-shadow: 0 0 12px 3px rgba(148,216,45,.8), 0 0 22px 4px rgba(148,216,45,.26); }
+  .estrella-nav { position: absolute; top: -4px; right: -10px; font-size: 9px; color: var(--color-estrella, #f6df9d); text-shadow: 0 0 8px rgba(246,223,157,.95); opacity: .85; animation: destelloEstrella 3.2s ease-in-out infinite; }
   .luces-navidad.der .estrella-nav { right: auto; left: -10px; }
   @keyframes parpadeoLuz {
     0%, 100% { opacity: 1; transform: scale(1); filter: brightness(1.1); }
@@ -504,6 +518,20 @@
   }
   .nieve-capa { position: fixed; inset: 0; z-index: 9; pointer-events: none; overflow: hidden; }
   .copo-nieve { position: absolute; top: -24px; color: #fff8ef; text-shadow: 0 0 6px rgba(227,201,150,.55); user-select: none; will-change: transform; animation: caerNieve linear infinite; }
+
+  /* Panel de Festividades (Acceso emprendedor) */
+  .fest-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; background: var(--superficie); border: 1px solid var(--borde); border-radius: 14px; padding: 14px 16px; }
+  .fest-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+  .fest-card { background: var(--superficie); border: 1px solid var(--borde); border-radius: 14px; padding: 14px 16px; display: grid; gap: 10px; align-content: space-between; transition: border-color .18s ease, box-shadow .18s ease; }
+  .fest-card.activa { border-color: var(--oro); box-shadow: 0 0 0 1px rgba(227,201,150,.45), 0 8px 24px rgba(0,0,0,.28); background: linear-gradient(160deg, rgba(112,24,41,.92), rgba(64,3,10,.96)); }
+  .fest-card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .fest-card h4 { font-family: "Marcellus", serif; font-weight: 400; color: var(--oro); font-size: 1.08rem; }
+  .fest-fecha { font-size: .78rem; color: var(--texto2); display: block; margin-top: 2px; }
+  .fest-badge { padding: 3px 9px; border-radius: 999px; font-size: .72rem; font-weight: 700; background: var(--oro); color: var(--fondo); white-space: nowrap; }
+  .fest-desc { font-size: .84rem; color: var(--crema); opacity: .9; }
+  .fest-swatches { display: flex; gap: 6px; align-items: center; }
+  .fest-swatches span { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(255,255,255,.35); }
+  .fest-card .btn, .fest-card .btn-sec { width: 100%; justify-content: center; padding: 9px 12px; font-size: .86rem; }
   @keyframes caerNieve {
     0% { transform: translate3d(0, -10px, 0) rotate(0deg); }
     50% { transform: translate3d(var(--vaiven, 18px), 52vh, 0) rotate(180deg); }

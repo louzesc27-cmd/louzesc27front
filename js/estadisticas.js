@@ -170,19 +170,47 @@ function resumirVisitas(mapa) {
   return acc;
 }
 
+// Fecha efectiva para Caja cobrada: si el pedido está "entregado", se contabiliza en la fecha en que se marcó entregado
+function msTimestamp(v) {
+  if (!v) return 0;
+  if (typeof v?.toMillis === "function") return v.toMillis();
+  if (typeof v === "number" && Number.isFinite(v)) return v;
+  const d = new Date(v).getTime();
+  return Number.isFinite(d) ? d : 0;
+}
+
+function msCajaDe(p) {
+  const est = typeof claveEstado === "function" ? claveEstado(p) : p?.estado;
+  if (est === "entregado") {
+    return msTimestamp(p?.entregadoEn) || msTimestamp(p?.actualizado) || (typeof msDe === "function" ? msDe(p) : 0);
+  }
+  return typeof msDe === "function" ? msDe(p) : 0;
+}
+
 // ---------- Cálculo de estadísticas de ventas y cierre de caja ----------
 function calcularEstadisticas(pedidos, periodo) {
   const rango = inicioRangoPeriodo(periodo);
-  const enRango = (pedidos || []).filter(p => {
+  const ESTADOS_COBRADOS = new Set(["pagado", "camino", "entregado"]);
+  const todos = pedidos || [];
+
+  const validos = todos.filter(p => {
+    if (!ESTADOS_COBRADOS.has(claveEstado(p))) return false;
+    const ms = msCajaDe(p);
+    return ms >= rango.desde && ms <= rango.hasta;
+  });
+  const pendientesCobro = todos.filter(p => {
+    const est = claveEstado(p);
+    if (ESTADOS_COBRADOS.has(est) || est === "cancelado") return false;
     const ms = typeof msDe === "function" ? msDe(p) : 0;
     return ms >= rango.desde && ms <= rango.hasta;
   });
-
-  const ESTADOS_COBRADOS = new Set(["pagado", "camino", "entregado"]);
-  const validos = enRango.filter(p => ESTADOS_COBRADOS.has(claveEstado(p)));
-  const pendientesCobro = enRango.filter(p => !ESTADOS_COBRADOS.has(claveEstado(p)) && claveEstado(p) !== "cancelado");
   const pendientesCobroCop = pendientesCobro.reduce((s, p) => s + (Number(p.total) || 0), 0);
-  const cancelados = enRango.filter(p => claveEstado(p) === "cancelado");
+  const cancelados = todos.filter(p => {
+    if (claveEstado(p) !== "cancelado") return false;
+    const ms = typeof msDe === "function" ? msDe(p) : 0;
+    return ms >= rango.desde && ms <= rango.hasta;
+  });
+  const enRango = [...validos, ...pendientesCobro, ...cancelados];
 
   let ventasCop = 0;
   let subtotalCop = 0;
@@ -253,8 +281,8 @@ function calcularEstadisticas(pedidos, periodo) {
       }
     });
 
-    // Serie temporal para gráfico
-    const fStr = fechaLocalVE(typeof msDe === "function" ? msDe(p) : Date.now());
+    // Serie temporal para gráfico (usa fecha de entrega en pedidos entregados)
+    const fStr = fechaLocalVE(msCajaDe(p) || Date.now());
     const claveSerie = periodo === "anio" ? fStr.slice(0, 7) : fStr;
     serie[claveSerie] = (serie[claveSerie] || 0) + tot;
   });
@@ -267,7 +295,7 @@ function calcularEstadisticas(pedidos, periodo) {
   const gastosLista = obtenerGastosOperativos()
     .filter(g => {
       const ms = g.fecha ? new Date(`${g.fecha}T12:00:00-04:00`).getTime() : 0;
-      return ms >= rango.inicioMs && ms <= rango.finMs;
+      return ms >= rango.desde && ms <= rango.hasta;
     })
     .sort((a, b) => String(b.fecha || "").localeCompare(String(a.fecha || "")));
   const gastosOperativosCop = gastosLista.reduce((s, g) => s + (Number(g.monto) || 0), 0);

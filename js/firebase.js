@@ -731,9 +731,12 @@ async function cargarTiendaNube(forzar = false) {
           datos.tienda = { ...datos.tienda, ...data.tienda };
         } else {
           // Compatibilidad si los campos están en la raíz del documento
-          ["nombre", "whatsapp", "instagram", "tiktok", "retiro", "puntoRetiro", "mapaRetiro", "horarioRetiro"].forEach(k => {
+          ["nombre", "whatsapp", "instagram", "tiktok", "retiro", "puntoRetiro", "mapaRetiro", "horarioRetiro", "festividad"].forEach(k => {
             if (data[k] !== undefined) datos.tienda[k] = data[k];
           });
+        }
+        if (data.festividad !== undefined && datos.tienda.festividad === undefined) {
+          datos.tienda.festividad = data.festividad;
         }
         if (data.mapaRetiro && !datos.tienda.mapaRetiro) {
           datos.tienda.mapaRetiro = data.mapaRetiro;
@@ -753,11 +756,13 @@ async function cargarTiendaNube(forzar = false) {
         localStorage.setItem(CLAVE_CACHE_TIENDA_TIEMPO, String(ahora));
         guardarDatos();
         if (typeof renderTodo === "function") renderTodo();
+        if (typeof aplicarFestividad === "function") aplicarFestividad();
         if ($("#panelAdmin") && !$("#panelAdmin").hidden) {
           if (typeof llenarConfig === "function") llenarConfig();
           if (typeof renderAdminPagos === "function") renderAdminPagos();
           if (typeof renderAdminNosotros === "function") renderAdminNosotros();
           if (typeof renderAdminHeroSlides === "function") renderAdminHeroSlides();
+          if (typeof renderAdminFestividades === "function") renderAdminFestividades();
         }
         return datos.tienda;
       }
@@ -781,6 +786,7 @@ async function guardarTiendaNube(tienda = datos.tienda) {
     puntoRetiro: tienda.puntoRetiro || "",
     mapaRetiro: mapaUrl,
     horarioRetiro: tienda.horarioRetiro || "",
+    festividad: tienda.festividad ?? "navidad",
     tienda: {
       nombre: tienda.nombre || "Louze",
       whatsapp: tienda.whatsapp || "",
@@ -789,7 +795,8 @@ async function guardarTiendaNube(tienda = datos.tienda) {
       retiro: !!tienda.retiro,
       puntoRetiro: tienda.puntoRetiro || "",
       mapaRetiro: mapaUrl,
-      horarioRetiro: tienda.horarioRetiro || ""
+      horarioRetiro: tienda.horarioRetiro || "",
+      festividad: tienda.festividad ?? "navidad"
     },
     pagos: datos.pagos || [],
     nosotros: datos.nosotros || {},
@@ -1076,6 +1083,7 @@ function abrirPanel() {
   renderAdminCatalogos();
   renderAdminNosotros();
   if (typeof renderAdminHeroSlides === "function") renderAdminHeroSlides();
+  if (typeof renderAdminFestividades === "function") renderAdminFestividades();
   llenarConfig();
   if (typeof cargarVisitasNube === "function") {
     cargarVisitasNube().then(() => { if (typeof renderEstadisticas === "function") renderEstadisticas(); });
@@ -1233,6 +1241,11 @@ $("#listaPedidos").addEventListener("change", async e => {
       }
     }
     const patch = { estado: nuevoEstado, actualizado: F.serverTimestamp() };
+    if (nuevoEstado === "entregado") {
+      patch.entregadoEn = F.serverTimestamp();
+    } else if (pedidoObj?.entregadoEn) {
+      patch.entregadoEn = null;
+    }
     if (typeof nuevoStockDescontado === "boolean") patch.stockDescontado = nuevoStockDescontado;
     if (Array.isArray(nuevoStockDetalle)) patch.stockDescontadoDetalle = nuevoStockDetalle;
     await conTiempo(F.updateDoc(F.doc(db, "pedidos", s.dataset.estado), patch), 20000);
@@ -1290,10 +1303,13 @@ $("#tabsAdmin").addEventListener("click", e => {
   const b = e.target.closest("[data-tab]");
   if (!b) return;
   document.querySelectorAll("#tabsAdmin .chip").forEach(c => c.classList.toggle("activo", c === b));
-  ["tabPedidos", "tabEstadisticas", "tabProductos", "tabDelivery", "tabPagos", "tabCatalogos", "tabNosotros", "tabTienda"].forEach(id => $("#" + id).hidden = id !== b.dataset.tab);
+  ["tabPedidos", "tabEstadisticas", "tabProductos", "tabDelivery", "tabPagos", "tabCatalogos", "tabNosotros", "tabFestividades", "tabTienda"].forEach(id => $("#" + id).hidden = id !== b.dataset.tab);
   $("#formCodigo").hidden = b.dataset.tab !== "tabTienda";
   if (b.dataset.tab === "tabEstadisticas" && typeof renderEstadisticas === "function") {
     renderEstadisticas();
+  }
+  if (b.dataset.tab === "tabFestividades" && typeof renderAdminFestividades === "function") {
+    renderAdminFestividades();
   }
 });
 

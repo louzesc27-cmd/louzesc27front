@@ -2417,21 +2417,159 @@ function inicializarGuiaBienvenida() {
   }
 }
 
-function inicializarDecoracionNavidad() {
-  if (document.getElementById("nieveNavidad")) return;
+const FESTIVIDADES = [
+  {
+    id: "navidad",
+    nombre: "Navidad",
+    fecha: "Diciembre",
+    desc: "Gorro navideño en el logo, guirnaldas de luces cálidas en gota y copos de nieve cayendo.",
+    colores: ["oro", "rojo", "crema", "verde"],
+    muestra: ["#f5d37e", "#e83b4e", "#fff2d6", "#35bd74"],
+    cable1: "rgba(227,201,150,.48)",
+    cable2: "rgba(62,196,124,.34)",
+    estrella: "✦",
+    colorEstrella: "#f6df9d",
+    particulas: ["❄", "❅", "✦", "•"],
+    coloresParticulas: ["#fff8ef", "#f6df9d"],
+    logoSvg: `<svg class="gorro-navidad" viewBox="0 0 40 34"><path d="M5 24 C8 9, 22 3, 33 11 C28 13, 25 18, 25 24 Z" fill="#c81e30"/><path d="M31 10 C35 12, 36 17, 34 20" stroke="#c81e30" stroke-width="5" stroke-linecap="round" fill="none"/><rect x="3" y="21" width="24" height="7" rx="3.5" fill="#fff7ec"/><circle cx="34" cy="20" r="4.2" fill="#fff7ec"/></svg>`,
+  },
+  {
+    id: "anio_nuevo",
+    nombre: "Año Nuevo",
+    fecha: "31 Dic – 1 Ene",
+    desc: "Destello dorado en el logo, guirnaldas champán y plata con brillos de fiesta y confeti dorado.",
+    colores: ["oro", "plata", "crema", "ambar"],
+    muestra: ["#f5d37e", "#dce6f5", "#fff2d6", "#f59f00"],
+    cable1: "rgba(246,223,157,.58)",
+    cable2: "rgba(220,230,245,.4)",
+    estrella: "✧",
+    colorEstrella: "#fff2c2",
+    particulas: ["✦", "✧", "★", "•"],
+    coloresParticulas: ["#f6df9d", "#dce6f5", "#fff8ef", "#f5b841"],
+    logoSvg: `<svg viewBox="0 0 36 32"><path d="M18 2 L21 11 L30 14 L21 17 L18 26 L15 17 L6 14 L15 11 Z" fill="#f6df9d"/><circle cx="29" cy="6" r="2.6" fill="#dce6f5"/><circle cx="7" cy="24" r="2" fill="#fff7ec"/></svg>`,
+  },
+  {
+    id: "san_valentin",
+    nombre: "San Valentín",
+    fecha: "14 de Febrero",
+    desc: "Corazón rubí en el logo, guirnaldas románticas en rojo, rosa y champán y lluvia de corazones.",
+    colores: ["rojo", "rosa", "fucsia", "crema"],
+    muestra: ["#e83b4e", "#f78fb3", "#e84393", "#fff2d6"],
+    cable1: "rgba(247,143,179,.5)",
+    cable2: "rgba(232,59,78,.36)",
+    estrella: "♥",
+    colorEstrella: "#ff9ebb",
+    particulas: ["♥", "♡", "✦", "•"],
+    coloresParticulas: ["#ff7b9c", "#f78fb3", "#fff0f5", "#e83b4e"],
+    logoSvg: `<svg viewBox="0 0 36 32"><path d="M18 28 C18 28 5 20 5 11.5 C5 7.2 8.4 4 12.4 4 C15 4 17 5.4 18 7.4 C19 5.4 21 4 23.6 4 C27.6 4 31 7.2 31 11.5 C31 20 18 28 18 28 Z" fill="#e83b4e"/><path d="M10.5 10.5 C10.5 8.8 11.8 7.6 13.5 7.6" stroke="#ffd6e0" stroke-width="2" stroke-linecap="round" fill="none"/></svg>`,
+  },
+  {
+    id: "flores_marzo",
+    nombre: "Flores Amarillas (Marzo)",
+    fecha: "21 de Marzo",
+    desc: "Flor amarilla primaveral en el logo, guirnaldas en amarillo sol, ámbar y verde hoja y flores cayendo.",
+    colores: ["amarillo", "oro", "ambar", "verde"],
+    muestra: ["#ffd43b", "#f5d37e", "#f59f00", "#35bd74"],
+    cable1: "rgba(255,212,59,.55)",
+    cable2: "rgba(62,196,124,.38)",
+    estrella: "✿",
+    colorEstrella: "#ffd43b",
+    particulas: ["✿", "❀", "✦", "•"],
+    coloresParticulas: ["#ffd43b", "#ffe066", "#fff3bf", "#f5b841"],
+    logoSvg: `<svg viewBox="0 0 36 36"><g fill="#ffd43b"><circle cx="18" cy="8" r="5"/><circle cx="27" cy="14" r="5"/><circle cx="24" cy="24" r="5"/><circle cx="12" cy="24" r="5"/><circle cx="9" cy="14" r="5"/></g><circle cx="18" cy="17" r="5" fill="#b86b00"/></svg>`,
+  },
+  {
+    id: "flores_septiembre",
+    nombre: "Flores Amarillas (Septiembre)",
+    fecha: "21 de Septiembre",
+    desc: "Girasol dorado en el logo, guirnaldas cálidas en amarillo oro y crema y pétalos amarillos flotando.",
+    colores: ["amarillo", "ambar", "crema", "oro"],
+    muestra: ["#ffd43b", "#f59f00", "#fff2d6", "#f5d37e"],
+    cable1: "rgba(245,184,65,.58)",
+    cable2: "rgba(255,212,59,.35)",
+    estrella: "❀",
+    colorEstrella: "#ffe066",
+    particulas: ["❀", "✿", "✧", "•"],
+    coloresParticulas: ["#ffd43b", "#f59f00", "#fff3bf", "#f6df9d"],
+    logoSvg: `<svg viewBox="0 0 36 36"><g fill="#ffcf33"><ellipse cx="18" cy="7" rx="3.5" ry="6"/><ellipse cx="18" cy="29" rx="3.5" ry="6"/><ellipse cx="7" cy="18" rx="6" ry="3.5"/><ellipse cx="29" cy="18" rx="6" ry="3.5"/><ellipse cx="10.2" cy="10.2" rx="3.5" ry="5.5" transform="rotate(-45 10.2 10.2)"/><ellipse cx="25.8" cy="25.8" rx="3.5" ry="5.5" transform="rotate(-45 25.8 25.8)"/><ellipse cx="25.8" cy="10.2" rx="3.5" ry="5.5" transform="rotate(45 25.8 10.2)"/><ellipse cx="10.2" cy="25.8" rx="3.5" ry="5.5" transform="rotate(45 10.2 25.8)"/></g><circle cx="18" cy="18" r="6" fill="#7c3f00"/></svg>`,
+  },
+  {
+    id: "dia_madre",
+    nombre: "Día de la Madre",
+    fecha: "Mayo",
+    desc: "Rosa perlada en el logo, guirnaldas elegantes en rosa, fucsia y champán y pétalos con corazones.",
+    colores: ["rosa", "fucsia", "crema", "oro"],
+    muestra: ["#f78fb3", "#e84393", "#fff2d6", "#f5d37e"],
+    cable1: "rgba(247,143,179,.54)",
+    cable2: "rgba(227,201,150,.4)",
+    estrella: "❀",
+    colorEstrella: "#ffc2d9",
+    particulas: ["❀", "✿", "♥", "✦"],
+    coloresParticulas: ["#ffb3cf", "#f78fb3", "#fff2f7", "#f6df9d"],
+    logoSvg: `<svg viewBox="0 0 36 36"><path d="M18 30 C13 24 8 20 8 14 C8 9 12 6 16 9 C17 6 19 6 20 9 C24 6 28 9 28 14 C28 20 23 24 18 30 Z" fill="#f78fb3"/><circle cx="18" cy="14" r="4" fill="#fff2f7"/></svg>`,
+  },
+  {
+    id: "dia_padre",
+    nombre: "Día del Padre",
+    fecha: "Junio",
+    desc: "Corbatín dorado en el logo, guirnaldas sobrias en azul real, oro y bronce y estrellas doradas.",
+    colores: ["azul", "oro", "bronce", "plata"],
+    muestra: ["#4c8bf5", "#f5d37e", "#cd7f32", "#dce6f5"],
+    cable1: "rgba(227,201,150,.5)",
+    cable2: "rgba(76,139,245,.38)",
+    estrella: "★",
+    colorEstrella: "#f6df9d",
+    particulas: ["★", "✦", "◆", "•"],
+    coloresParticulas: ["#f6df9d", "#9ec5ff", "#dce6f5", "#e0a96d"],
+    logoSvg: `<svg viewBox="0 0 38 28"><path d="M4 6 L17 13 L4 22 Z" fill="#4c8bf5"/><path d="M34 6 L21 13 L34 22 Z" fill="#4c8bf5"/><rect x="16" y="10" width="6" height="8" rx="2.5" fill="#f6df9d"/></svg>`,
+  },
+  {
+    id: "dia_nino",
+    nombre: "Día del Niño",
+    fecha: "Julio",
+    desc: "Estrella alegre en el logo, guirnaldas multicolor vibrantes y confeti de colores flotando.",
+    colores: ["turquesa", "coral", "amarillo", "lila", "lima"],
+    muestra: ["#2ec4b6", "#ff6b6b", "#ffd43b", "#b197fc", "#94d82d"],
+    cable1: "rgba(255,212,59,.5)",
+    cable2: "rgba(46,196,182,.42)",
+    estrella: "★",
+    colorEstrella: "#ffd43b",
+    particulas: ["★", "✦", "●", "✿"],
+    coloresParticulas: ["#2ec4b6", "#ff6b6b", "#ffd43b", "#b197fc", "#94d82d"],
+    logoSvg: `<svg viewBox="0 0 36 36"><path d="M18 3 L22 13 L33 14 L24.5 21 L27 32 L18 26 L9 32 L11.5 21 L3 14 L14 13 Z" fill="#ffd43b" stroke="#ff6b6b" stroke-width="1.5"/></svg>`,
+  },
+];
 
-  // Guirnaldas navideñas con cable ondulado, casquillos dorados, bombillos en gota y destellos
-  const colores = ["oro", "rojo", "crema", "verde"];
+function festividadActiva() {
+  const clave = datos?.tienda?.festividad;
+  if (clave === "ninguna" || clave === "") return "ninguna";
+  return FESTIVIDADES.some(f => f.id === clave) ? clave : "navidad";
+}
+
+function aplicarFestividad(clave = festividadActiva()) {
+  document.querySelectorAll(".luces-navidad").forEach(el => el.remove());
+  const capaPrev = document.getElementById("nieveNavidad");
+  if (capaPrev) capaPrev.remove();
+  const adorno = document.getElementById("logoAdorno");
+  if (adorno) adorno.innerHTML = "";
+
+  const tema = FESTIVIDADES.find(f => f.id === clave);
+  if (!tema) return;
+
+  if (adorno && tema.logoSvg) adorno.innerHTML = tema.logoSvg;
+
+  // Guirnaldas laterales con cable ondulado, casquillos dorados, bombillos en gota y destellos
   const esMovil = window.innerWidth < 640;
   ["izq", "der"].forEach((lado, lIdx) => {
     const tira = document.createElement("div");
     tira.className = `luces-navidad ${lado}`;
     tira.setAttribute("aria-hidden", "true");
+    tira.style.setProperty("--color-estrella", tema.colorEstrella);
     const espejo = lado === "der" ? ' transform="scale(-1,1) translate(-44,0)"' : "";
     tira.innerHTML = `<svg class="guirnalda-cable" viewBox="0 0 44 600" preserveAspectRatio="none">
       <g${espejo}>
-        <path d="M18 0 Q34 50 18 100 T18 200 T18 300 T18 400 T18 500 T18 600" fill="none" stroke="rgba(227,201,150,.48)" stroke-width="1.6"/>
-        <path d="M22 0 Q10 50 22 100 T22 200 T22 300 T22 400 T22 500 T22 600" fill="none" stroke="rgba(62,196,124,.32)" stroke-width="1.3" stroke-dasharray="6 5"/>
+        <path d="M18 0 Q34 50 18 100 T18 200 T18 300 T18 400 T18 500 T18 600" fill="none" stroke="${tema.cable1}" stroke-width="1.6"/>
+        <path d="M22 0 Q10 50 22 100 T22 200 T22 300 T22 400 T22 500 T22 600" fill="none" stroke="${tema.cable2}" stroke-width="1.3" stroke-dasharray="6 5"/>
       </g>
     </svg>`;
     const total = esMovil ? 8 : 11;
@@ -2446,7 +2584,7 @@ function inicializarDecoracionNavidad() {
       const casquillo = document.createElement("span");
       casquillo.className = "luz-casquillo";
       const foco = document.createElement("span");
-      foco.className = `luz-nav ${colores[(i + lIdx * 2) % colores.length]}`;
+      foco.className = `luz-nav ${tema.colores[(i + lIdx * 2) % tema.colores.length]}`;
       foco.style.animationDelay = `${((i * 0.42 + lIdx * 0.95) % 2.6).toFixed(2)}s`;
 
       item.appendChild(casquillo);
@@ -2455,7 +2593,7 @@ function inicializarDecoracionNavidad() {
       if (i % 3 === 1) {
         const est = document.createElement("span");
         est.className = "estrella-nav";
-        est.textContent = "✦";
+        est.textContent = tema.estrella;
         est.style.animationDelay = `${((i * 0.55) % 3).toFixed(2)}s`;
         item.appendChild(est);
       }
@@ -2464,24 +2602,24 @@ function inicializarDecoracionNavidad() {
     document.body.appendChild(tira);
   });
 
-  // Copos de nieve suaves cayendo (sin interferir con clics ni scroll)
+  // Partículas suaves cayendo (sin interferir con clics ni scroll)
   const capa = document.createElement("div");
   capa.id = "nieveNavidad";
   capa.className = "nieve-capa";
   capa.setAttribute("aria-hidden", "true");
-  const simbolos = ["❄", "❅", "✦", "•"];
-  const cantidad = window.innerWidth < 640 ? 18 : 28;
+  const cantidad = esMovil ? 18 : 28;
   for (let i = 0; i < cantidad; i++) {
     const copo = document.createElement("span");
     copo.className = "copo-nieve";
-    copo.textContent = simbolos[i % simbolos.length];
+    copo.textContent = tema.particulas[i % tema.particulas.length];
+    copo.style.color = tema.coloresParticulas[i % tema.coloresParticulas.length];
     const tam = 8 + Math.random() * 9;
     const dur = 8 + Math.random() * 9;
     const delay = -Math.random() * dur;
     const vaiven = (Math.random() > 0.5 ? 1 : -1) * (10 + Math.random() * 24);
     copo.style.left = `${(Math.random() * 100).toFixed(1)}%`;
     copo.style.fontSize = `${tam.toFixed(1)}px`;
-    copo.style.opacity = (0.28 + Math.random() * 0.52).toFixed(2);
+    copo.style.opacity = (0.3 + Math.random() * 0.52).toFixed(2);
     copo.style.animationDuration = `${dur.toFixed(1)}s`;
     copo.style.animationDelay = `${delay.toFixed(1)}s`;
     copo.style.setProperty("--vaiven", `${vaiven.toFixed(0)}px`);
@@ -2490,9 +2628,67 @@ function inicializarDecoracionNavidad() {
   document.body.appendChild(capa);
 }
 
+function renderAdminFestividades() {
+  const cont = $("#listaFestividades");
+  if (!cont) return;
+  const actual = festividadActiva();
+  const temaActual = FESTIVIDADES.find(f => f.id === actual);
+  const txt = $("#festEstadoTexto");
+  if (txt) {
+    txt.textContent = temaActual
+      ? `Temática activa ahora: ${temaActual.nombre} (${temaActual.fecha}). Todas las visitas ven esta decoración.`
+      : "Modo normal activo (sin decoración de festividad). Elige cualquier fecha abajo para activarla.";
+  }
+  const btnOff = $("#btnDesactivarFestividad");
+  if (btnOff) btnOff.disabled = actual === "ninguna";
+
+  cont.innerHTML = FESTIVIDADES.map(f => {
+    const on = f.id === actual;
+    return `<article class="fest-card ${on ? "activa" : ""}">
+      <div>
+        <div class="fest-card-top">
+          <div>
+            <h4>${esc(f.nombre)}</h4>
+            <span class="fest-fecha">${esc(f.fecha)}</span>
+          </div>
+          ${on ? `<span class="fest-badge">Activa</span>` : ""}
+        </div>
+        <p class="fest-desc" style="margin-top:8px;">${esc(f.desc)}</p>
+      </div>
+      <div style="display:grid;gap:10px;">
+        <div class="fest-swatches">${f.muestra.map(c => `<span style="background:${c};"></span>`).join("")}</div>
+        <button type="button" class="${on ? "btn-sec" : "btn"}" data-festividad="${on ? "ninguna" : f.id}">
+          ${on ? "Desactivar" : "Activar temática"}
+        </button>
+      </div>
+    </article>`;
+  }).join("");
+}
+
+async function seleccionarFestividad(nuevaClave) {
+  datos.tienda.festividad = nuevaClave;
+  guardarDatos();
+  aplicarFestividad(nuevaClave);
+  renderAdminFestividades();
+  const tema = FESTIVIDADES.find(f => f.id === nuevaClave);
+  try {
+    if (typeof guardarTiendaNube === "function") await guardarTiendaNube(datos.tienda);
+    aviso(tema ? `Temática "${tema.nombre}" activada en la tienda` : "Festividad desactivada (Modo normal)");
+  } catch {
+    aviso("Guardado en este dispositivo. Revisa tu conexión para subirlo a la nube.");
+  }
+}
+
+$("#listaFestividades")?.addEventListener("click", e => {
+  const b = e.target.closest("[data-festividad]");
+  if (b) seleccionarFestividad(b.dataset.festividad);
+});
+
+$("#btnDesactivarFestividad")?.addEventListener("click", () => seleccionarFestividad("ninguna"));
+
 window.addEventListener("hashchange", mostrarVista);
 inicializarMenuMovil();
 aplicarTextosDispositivo();
 mostrarVista();
 inicializarGuiaBienvenida();
-inicializarDecoracionNavidad();
+aplicarFestividad();
