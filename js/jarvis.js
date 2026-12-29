@@ -131,18 +131,49 @@
       }));
 
     let resumenCaja = null;
+    let topProductosMes = [];
     if (typeof calcularEstadisticas === "function" && typeof pedidosDuena !== "undefined") {
       try {
+        const resumir = s => ({
+          ventasCobradasCOP: s.ventasCop || 0,
+          pedidosCobrados: s.pedidosValidos || 0,
+          pedidosPendientesCobro: s.pedidosPendientesCobro || 0,
+          pendientesCobroCOP: s.pendientesCobroCop || 0,
+          productosCOP: s.subtotalCop || 0,
+          deliveryCOP: s.deliveryCop || 0,
+          costosProductosCOP: s.costoEstimadoCop || 0,
+          gastosOperativosCOP: s.gastosOperativosCop || 0,
+          balanceNetoCOP: s.gananciaNetaCop,
+          ticketPromedioCOP: s.ticketPromedioCop || 0,
+          unidadesVendidas: s.unidadesVendidas || 0,
+          cierrePorMetodo: (s.pagosLista || []).map(x => ({ metodo: x.nombre, pedidos: x.pedidos, totalCOP: x.totalCop })),
+        });
         const hoy = calcularEstadisticas(pedidosDuena, "hoy");
         const sem = calcularEstadisticas(pedidosDuena, "semana");
         const mes = calcularEstadisticas(pedidosDuena, "mes");
+        const anio = calcularEstadisticas(pedidosDuena, "anio");
         resumenCaja = {
-          hoy: { cobradoCOP: hoy.ingresosCobrados, pedidosCobrados: hoy.pedidosCobrados, gastosCOP: hoy.gastosOperativos, netoCOP: hoy.balanceNeto },
-          semana: { cobradoCOP: sem.ingresosCobrados, pedidosCobrados: sem.pedidosCobrados, gastosCOP: sem.gastosOperativos, netoCOP: sem.balanceNeto },
-          mes: { cobradoCOP: mes.ingresosCobrados, pedidosCobrados: mes.pedidosCobrados, gastosCOP: mes.gastosOperativos, netoCOP: mes.balanceNeto },
+          hoy: resumir(hoy),
+          semana: resumir(sem),
+          mes: resumir(mes),
+          anio: resumir(anio),
         };
+        topProductosMes = (mes.ranking || []).slice(0, 6).map(r => ({
+          nombre: r.nombre,
+          unidades: r.unidades,
+          ingresosCOP: r.ingresosCop,
+        }));
       } catch {}
     }
+
+    let visitas = null;
+    if (typeof resumirVisitas === "function" && typeof visitasDiasNube !== "undefined") {
+      try { visitas = resumirVisitas(visitasDiasNube); } catch {}
+    }
+
+    const gastosRecientes = typeof obtenerGastosOperativos === "function"
+      ? obtenerGastosOperativos().slice(0, 10)
+      : [];
 
     return {
       fechaHoyVenezuela: hoyVenezuelaISO(),
@@ -168,6 +199,9 @@
       festividadActiva: typeof festividadActiva === "function" ? festividadActiva() : "ninguna",
       pedidosRecientes: pedidos,
       resumenCaja,
+      topProductosMes,
+      visitas,
+      gastosRecientes,
       fotosAdjuntas: fotosAdjuntas.length,
     };
   }
