@@ -753,10 +753,14 @@ async function cargarTiendaNube(forzar = false) {
         if (data.estadisticasPublicas && typeof data.estadisticasPublicas === "object") {
           datos.estadisticasPublicas = data.estadisticasPublicas;
         }
+        if (data.diseno !== undefined) {
+          datos.diseno = data.diseno && typeof data.diseno === "object" ? data.diseno : null;
+        }
         localStorage.setItem(CLAVE_CACHE_TIENDA_TIEMPO, String(ahora));
         guardarDatos();
         if (typeof renderTodo === "function") renderTodo();
         if (typeof aplicarFestividad === "function") aplicarFestividad();
+        if (typeof aplicarDisenoPersonalizado === "function") aplicarDisenoPersonalizado();
         if ($("#panelAdmin") && !$("#panelAdmin").hidden) {
           if (typeof llenarConfig === "function") llenarConfig();
           if (typeof renderAdminPagos === "function") renderAdminPagos();
@@ -802,6 +806,7 @@ async function guardarTiendaNube(tienda = datos.tienda) {
     nosotros: datos.nosotros || {},
     ...(Array.isArray(datos.heroSlides) ? { heroSlides: datos.heroSlides } : {}),
     ...(datos.estadisticasPublicas ? { estadisticasPublicas: datos.estadisticasPublicas } : {}),
+    diseno: datos.diseno && typeof datos.diseno === "object" ? datos.diseno : null,
     actualizado: F.serverTimestamp()
   };
   await conTiempo(F.setDoc(F.doc(db, "empresa", "datos"), docData), 25000);

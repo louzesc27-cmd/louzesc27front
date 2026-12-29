@@ -506,9 +506,19 @@
         </div>
       </div>
       <div class="jarvis-head-acc">
+        <button type="button" class="jarvis-ico-btn" id="jarvisHistorialBtn" title="Historial de conversaciones" aria-label="Historial de conversaciones">☰</button>
+        <button type="button" class="jarvis-ico-btn" id="jarvisNuevoChat" title="Nueva conversación" aria-label="Nueva conversación">+</button>
         <button type="button" class="jarvis-ico-btn" id="jarvisVozToggle" title="Activar respuesta con voz" aria-label="Activar respuesta con voz">🔊</button>
         <button type="button" class="jarvis-ico-btn" id="jarvisCerrar" aria-label="Cerrar asistente">✕</button>
       </div>
+    </div>
+
+    <div class="jarvis-historial" id="jarvisHistorialDrawer" hidden>
+      <div class="jarvis-hist-head">
+        <strong>Conversaciones guardadas</strong>
+        <button type="button" class="btn-sec jarvis-hist-nuevo" id="jarvisNuevoChat2">+ Nueva</button>
+      </div>
+      <div class="jarvis-hist-lista" id="jarvisHistorialLista"></div>
     </div>
 
     <div class="jarvis-mensajes" id="jarvisMensajes">

@@ -2862,9 +2862,35 @@ $("#listaFestividades")?.addEventListener("click", e => {
 $("#btnAutoFestividad")?.addEventListener("click", () => seleccionarFestividad("auto"));
 $("#btnDesactivarFestividad")?.addEventListener("click", () => seleccionarFestividad("ninguna"));
 
+function aplicarDisenoPersonalizado(dis = datos?.diseno) {
+  const root = document.documentElement;
+  const vars = ["fondo", "superficie", "hundido", "borde", "oro", "crema", "texto2"];
+  vars.forEach(v => root.style.removeProperty(`--${v}`));
+  root.style.removeProperty("--sin-foto");
+  const prevStyle = document.getElementById("louzeDisenoExtra");
+  if (prevStyle) prevStyle.remove();
+
+  if (!dis || typeof dis !== "object") return;
+  const esHex = v => typeof v === "string" && /^#[0-9a-f]{3,8}$/i.test(v.trim());
+  vars.forEach(v => {
+    if (esHex(dis[v])) root.style.setProperty(`--${v}`, dis[v].trim());
+  });
+  if (esHex(dis.superficie) && esHex(dis.hundido)) {
+    root.style.setProperty("--sin-foto", `radial-gradient(circle at 50% 35%, ${dis.superficie.trim()} 0%, ${dis.hundido.trim()} 80%)`);
+  }
+  const rad = Number(dis.radioTarjetas);
+  if (Number.isFinite(rad) && rad >= 4 && rad <= 32) {
+    const st = document.createElement("style");
+    st.id = "louzeDisenoExtra";
+    st.textContent = `.card, .lateral-bloque, .hero-track, .caja { border-radius: ${Math.round(rad)}px; }`;
+    document.head.appendChild(st);
+  }
+}
+
 window.addEventListener("hashchange", mostrarVista);
 inicializarMenuMovil();
 aplicarTextosDispositivo();
 mostrarVista();
 inicializarGuiaBienvenida();
 aplicarFestividad();
+aplicarDisenoPersonalizado();

@@ -1,14 +1,63 @@
 // js/jarvis.js — Asistente IA ("Louze IA / Jarvis") exclusivo para Acceso emprendedor
-// Permite hablar por voz o texto, adjuntar fotos de productos y ejecutar acciones reales con confirmación.
+// Acceso completo al panel (productos, pedidos, gastos, tasas, delivery, pagos, tienda, portada, festividades y diseño visual)
+// + Historial de conversaciones múltiples para retomar charlas sin sobrecargar un solo chat.
 
 (() => {
   const MAX_FOTOS_JARVIS = 6;
-  const historial = [];
-  let fotosAdjuntas = []; // Array de dataURL comprimidos
+  const MAX_CHATS = 30;
+  const CLAVE_CHATS = "louze-jarvis-chats-v1";
+  const BIENVENIDA = "¡Hola! Soy Louze IA. Háblame por voz o escríbeme para cargar productos (adjunta fotos con 📷), editar precios/stock, delivery, pagos, portada, festividades, colores/diseño de la tienda, gastos o consultar tu caja.";
+
+  let chats = cargarChats();
+  let chatActivoId = chats[0]?.id || null;
+  if (!chatActivoId) {
+    const inicial = crearObjetoChat();
+    chats = [inicial];
+    chatActivoId = inicial.id;
+    guardarChats();
+  }
+
+  let fotosAdjuntas = [];
   let vozActiva = false;
   let enviando = false;
   let reconocimiento = null;
   let escuchando = false;
+
+  function crearObjetoChat() {
+    return {
+      id: `chat-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      titulo: "Nueva conversación",
+      actualizado: Date.now(),
+      mensajes: [{ rol: "ia", texto: BIENVENIDA }],
+    };
+  }
+
+  function cargarChats() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(CLAVE_CHATS) || "[]");
+      if (Array.isArray(raw)) return raw.filter(c => c && c.id && Array.isArray(c.mensajes)).slice(0, MAX_CHATS);
+    } catch {}
+    return [];
+  }
+
+  function guardarChats() {
+    try {
+      chats.sort((a, b) => (b.actualizado || 0) - (a.actualizado || 0));
+      chats = chats.slice(0, MAX_CHATS);
+      localStorage.setItem(CLAVE_CHATS, JSON.stringify(chats));
+    } catch {}
+  }
+
+  function chatActual() {
+    let c = chats.find(x => x.id === chatActivoId);
+    if (!c) {
+      c = chats[0] || crearObjetoChat();
+      if (!chats.includes(c)) chats.unshift(c);
+      chatActivoId = c.id;
+      guardarChats();
+    }
+    return c;
+  }
 
   function hoyVenezuelaISO() {
     const d = new Date(Date.now() - 4 * 3600000);
@@ -62,7 +111,7 @@
   }
 
   function construirContexto() {
-    const productos = (datos?.productos || []).slice(0, 80).map(p => ({
+    const productos = (datos?.productos || []).slice(0, 70).map(p => ({
       id: p.id,
       nombre: p.nombre,
       categoria: p.categoria,
@@ -72,7 +121,7 @@
     }));
     const categorias = [...new Set((datos?.productos || []).map(p => p.categoria).filter(Boolean))];
     const pedidos = (typeof pedidosDuena !== "undefined" && Array.isArray(pedidosDuena) ? pedidosDuena : [])
-      .slice(0, 15)
+      .slice(0, 12)
       .map(p => ({
         id: p.id,
         numero: p.numero || p.facturaNumero || p.id.slice(0, 6),
@@ -101,6 +150,20 @@
       categorias,
       productos,
       tasas: datos?.tasas || {},
+      zonasDelivery: (datos?.zonas || []).slice(0, 25),
+      metodosPago: (datos?.pagos || []).slice(0, 15).map(p => ({ nombre: p.nombre, moneda: p.moneda, datos: p.datos })),
+      tienda: {
+        nombre: datos?.tienda?.nombre,
+        whatsapp: datos?.tienda?.whatsapp,
+        instagram: datos?.tienda?.instagram,
+        tiktok: datos?.tienda?.tiktok,
+        retiro: datos?.tienda?.retiro,
+        puntoRetiro: datos?.tienda?.puntoRetiro,
+        horarioRetiro: datos?.tienda?.horarioRetiro,
+      },
+      nosotros: datos?.nosotros || {},
+      heroSlides: (datos?.heroSlides || []).slice(0, 8),
+      disenoActual: datos?.diseno || null,
       festividadModo: typeof modoFestividad === "function" ? modoFestividad() : (datos?.tienda?.festividad || "auto"),
       festividadActiva: typeof festividadActiva === "function" ? festividadActiva() : "ninguna",
       pedidosRecientes: pedidos,
@@ -300,6 +363,117 @@
       return `Pedido ${pedidoObj.numero || pedidoObj.id.slice(0, 6)} marcado como "${nuevoEstado}".`;
     }
 
+    if (tipo === "guardar_zonas_delivery") {
+      const op = String(d.operacion || "agregar").toLowerCase();
+      const nombre = String(d.nombre || "").trim();
+      const precio = Math.max(0, Math.round(Number(d.precio || 0)));
+      if (!nombre) throw new Error("Indica el nombre de la zona de delivery.");
+      datos.zonas = Array.isArray(datos.zonas) ? datos.zonas : [];
+      const idx = datos.zonas.findIndex(z => normalizarTexto(z.nombre) === normalizarTexto(nombre));
+      if (op === "eliminar") {
+        if (idx === -1) throw new Error(`No encontré la zona "${nombre}".`);
+        datos.zonas.splice(idx, 1);
+      } else if (idx !== -1) {
+        datos.zonas[idx].precio = precio;
+      } else {
+        datos.zonas.push({ nombre, precio });
+      }
+      guardarDatos();
+      if (typeof guardarZonasNube === "function") await guardarZonasNube(datos.zonas);
+      if (typeof renderAdminZonas === "function") renderAdminZonas();
+      return `Zona de delivery "${nombre}" ${op === "eliminar" ? "eliminada" : "guardada"}.`;
+    }
+
+    if (tipo === "guardar_pagos") {
+      const op = String(d.operacion || "agregar").toLowerCase();
+      const nombre = String(d.nombre || "").trim();
+      if (!nombre) throw new Error("Indica el nombre del método de pago.");
+      datos.pagos = Array.isArray(datos.pagos) ? datos.pagos : [];
+      const idx = datos.pagos.findIndex(p => normalizarTexto(p.nombre) === normalizarTexto(nombre));
+      if (op === "eliminar") {
+        if (idx === -1) throw new Error(`No encontré el método "${nombre}".`);
+        datos.pagos.splice(idx, 1);
+      } else {
+        const moneda = ["COP", "USD", "BS"].includes(String(d.moneda || "").toUpperCase()) ? String(d.moneda).toUpperCase() : "COP";
+        const item = { nombre, moneda, datos: String(d.datos || "").trim() };
+        if (idx !== -1) datos.pagos[idx] = { ...datos.pagos[idx], ...item };
+        else datos.pagos.push(item);
+      }
+      guardarDatos();
+      if (typeof guardarTiendaNube === "function") await guardarTiendaNube(datos.tienda);
+      if (typeof renderAdminPagos === "function") renderAdminPagos();
+      return `Método de pago "${nombre}" ${op === "eliminar" ? "eliminado" : "guardado"}.`;
+    }
+
+    if (tipo === "actualizar_nosotros") {
+      datos.nosotros = datos.nosotros || {};
+      ["historia", "mision", "valores", "cierre"].forEach(k => {
+        if (d[k] !== undefined) datos.nosotros[k] = String(d[k]).trim();
+      });
+      guardarDatos();
+      if (typeof guardarTiendaNube === "function") await guardarTiendaNube(datos.tienda);
+      if (typeof renderAdminNosotros === "function") renderAdminNosotros();
+      if (typeof renderTodo === "function") renderTodo();
+      return "Sección Quiénes somos actualizada en la nube.";
+    }
+
+    if (tipo === "actualizar_tienda") {
+      datos.tienda = datos.tienda || {};
+      ["nombre", "whatsapp", "instagram", "tiktok", "puntoRetiro", "horarioRetiro", "mapaRetiro"].forEach(k => {
+        if (d[k] !== undefined) datos.tienda[k] = String(d[k]).trim();
+      });
+      if (typeof d.retiro === "boolean") datos.tienda.retiro = d.retiro;
+      guardarDatos();
+      if (typeof guardarTiendaNube === "function") await guardarTiendaNube(datos.tienda);
+      if (typeof llenarConfig === "function") llenarConfig();
+      if (typeof renderTodo === "function") renderTodo();
+      return "Datos de la tienda actualizados en la nube.";
+    }
+
+    if (tipo === "actualizar_hero") {
+      const op = String(d.operacion || "agregar").toLowerCase();
+      datos.heroSlides = Array.isArray(datos.heroSlides) ? datos.heroSlides : [];
+      if (op === "eliminar") {
+        const idx = Math.max(0, Math.floor(Number(d.indice ?? datos.heroSlides.length - 1)));
+        if (!datos.heroSlides[idx]) throw new Error("No encontré ese banner de portada.");
+        datos.heroSlides.splice(idx, 1);
+      } else {
+        const slide = {
+          badge: String(d.badge || "Destacado").trim(),
+          titulo: String(d.titulo || "Brilla con Louze").trim(),
+          texto: String(d.texto || "").trim(),
+          cta: String(d.cta || "Ver catálogo").trim(),
+        };
+        if (op === "actualizar" && datos.heroSlides[Number(d.indice)]) {
+          datos.heroSlides[Number(d.indice)] = { ...datos.heroSlides[Number(d.indice)], ...slide };
+        } else {
+          datos.heroSlides.push(slide);
+        }
+      }
+      guardarDatos();
+      if (typeof guardarTiendaNube === "function") await guardarTiendaNube(datos.tienda);
+      if (typeof renderAdminHeroSlides === "function") renderAdminHeroSlides();
+      if (typeof renderHeroYDestacados === "function") renderHeroYDestacados();
+      return "Portada principal actualizada en la nube.";
+    }
+
+    if (tipo === "actualizar_diseno") {
+      if (d.restaurar) {
+        datos.diseno = null;
+      } else {
+        const actual = datos.diseno && typeof datos.diseno === "object" ? { ...datos.diseno } : {};
+        ["fondo", "superficie", "hundido", "borde", "oro", "crema", "texto2"].forEach(k => {
+          if (typeof d[k] === "string" && /^#[0-9a-f]{3,8}$/i.test(d[k].trim())) actual[k] = d[k].trim();
+        });
+        if (Number.isFinite(Number(d.radioTarjetas))) actual.radioTarjetas = Math.round(Number(d.radioTarjetas));
+        datos.diseno = actual;
+      }
+      guardarDatos();
+      if (typeof aplicarDisenoPersonalizado === "function") aplicarDisenoPersonalizado(datos.diseno);
+      if (typeof guardarTiendaNube === "function") await guardarTiendaNube(datos.tienda);
+      return d.restaurar ? "Diseño original de Louze restaurado." : "Nuevo diseño visual aplicado y guardado para toda la tienda.";
+    }
+
     throw new Error(`Acción no reconocida: ${tipo}`);
   }
 
@@ -317,7 +491,29 @@
       .join("");
   }
 
-  function agregarBurbuja(rol, texto, acciones = []) {
+  function formatearFechaChat(ms) {
+    try {
+      return new Date(ms || Date.now()).toLocaleString("es-VE", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+    } catch { return ""; }
+  }
+
+  function renderHistorialLista() {
+    const cont = $("#jarvisHistorialLista");
+    if (!cont) return;
+    cont.innerHTML = chats.map(c => {
+      const activo = c.id === chatActivoId;
+      const total = Math.max(0, (c.mensajes?.length || 1) - 1);
+      return `<div class="jarvis-hist-item ${activo ? "activo" : ""}">
+        <button type="button" class="jarvis-hist-open" data-abrir-chat="${esc(c.id)}">
+          <strong>${esc(c.titulo || "Conversación")}</strong>
+          <small>${formatearFechaChat(c.actualizado)} · ${total} msg</small>
+        </button>
+        <button type="button" class="jarvis-hist-del" data-borrar-chat="${esc(c.id)}" title="Borrar conversación" aria-label="Borrar conversación">🗑</button>
+      </div>`;
+    }).join("");
+  }
+
+  function agregarBurbujaDOM(rol, texto, acciones = [], guardarEnChat = false) {
     const lista = $("#jarvisMensajes");
     if (!lista) return null;
     const div = document.createElement("div");
@@ -344,24 +540,59 @@
         btn.textContent = "Aplicando…";
         const resultados = [];
         try {
-          for (const a of acciones) {
-            resultados.push(await ejecutarAccion(a));
-          }
-          card.innerHTML = `<span class="jarvis-acc-estado ok">✓ ${esc(resultados.join(" · "))}</span>`;
+          for (const a of acciones) resultados.push(await ejecutarAccion(a));
+          const resumenOk = `✓ ${resultados.join(" · ")}`;
+          card.innerHTML = `<span class="jarvis-acc-estado ok">${esc(resumenOk)}</span>`;
+          const chat = chatActual();
+          chat.mensajes.push({ rol: "ia", texto: resumenOk });
+          chat.actualizado = Date.now();
+          guardarChats();
+          renderHistorialLista();
           if (typeof aviso === "function") aviso(resultados[0] || "Listo");
           hablar("Listo, cambios aplicados en tu tienda.");
         } catch (err) {
           btn.disabled = false;
           btn.textContent = "✓ Reintentar";
-          agregarBurbuja("ia", `No pude completar la acción: ${err.message || "Error inesperado"}`);
+          agregarBurbujaDOM("ia", `No pude completar la acción: ${err.message || "Error inesperado"}`, [], true);
         }
       });
       div.appendChild(card);
     }
 
+    if (guardarEnChat) {
+      const chat = chatActual();
+      chat.mensajes.push({ rol, texto });
+      if (rol === "yo" && (chat.titulo === "Nueva conversación" || !chat.titulo)) {
+        chat.titulo = texto.split("\n")[0].slice(0, 42);
+      }
+      chat.actualizado = Date.now();
+      guardarChats();
+      renderHistorialLista();
+    }
+
     lista.appendChild(div);
     lista.scrollTop = lista.scrollHeight;
     return div;
+  }
+
+  function renderChatActual() {
+    const lista = $("#jarvisMensajes");
+    if (!lista) return;
+    lista.innerHTML = "";
+    const chat = chatActual();
+    (chat.mensajes || []).forEach(m => agregarBurbujaDOM(m.rol, m.texto, [], false));
+    renderHistorialLista();
+  }
+
+  function crearNuevoChat() {
+    const nuevo = crearObjetoChat();
+    chats.unshift(nuevo);
+    chatActivoId = nuevo.id;
+    guardarChats();
+    renderChatActual();
+    const drawer = $("#jarvisHistorialDrawer");
+    if (drawer) drawer.hidden = true;
+    $("#jarvisInput")?.focus();
   }
 
   async function enviarMensaje(textoOpcional) {
@@ -371,8 +602,13 @@
     if (!texto) return;
 
     if (inp && textoOpcional === undefined) inp.value = "";
-    agregarBurbuja("yo", texto + (fotosAdjuntas.length ? `\n[📷 ${fotosAdjuntas.length} foto(s) adjunta(s)]` : ""));
-    const pensando = agregarBurbuja("ia", "Pensando…");
+    const chat = chatActual();
+    const historialParaIA = (chat.mensajes || [])
+      .slice(-8)
+      .map(m => ({ rol: m.rol === "yo" ? "user" : "model", texto: m.texto }));
+
+    agregarBurbujaDOM("yo", texto + (fotosAdjuntas.length ? `\n[📷 ${fotosAdjuntas.length} foto(s) adjunta(s)]` : ""), [], true);
+    const pensando = agregarBurbujaDOM("ia", "Pensando…", [], false);
     enviando = true;
 
     try {
@@ -382,7 +618,7 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           mensaje: texto,
-          historial: historial.slice(-8),
+          historial: historialParaIA,
           contexto: construirContexto(),
         }),
       });
@@ -390,18 +626,17 @@
       if (pensando) pensando.remove();
 
       if (!resp.ok) {
-        agregarBurbuja("ia", data.detalle || data.error || "Hubo un error conectando con Louze IA.");
+        agregarBurbujaDOM("ia", data.detalle || data.error || "Hubo un error conectando con Louze IA.", [], true);
         return;
       }
 
       const respuesta = data.respuesta || "Listo.";
       const acciones = Array.isArray(data.acciones) ? data.acciones : [];
-      historial.push({ rol: "user", texto }, { rol: "model", texto: respuesta });
-      agregarBurbuja("ia", respuesta, acciones);
+      agregarBurbujaDOM("ia", respuesta, acciones, true);
       hablar(respuesta);
-    } catch (err) {
+    } catch {
       if (pensando) pensando.remove();
-      agregarBurbuja("ia", "No pude conectar con el servidor de IA. Revisa tu conexión e inténtalo de nuevo.");
+      agregarBurbujaDOM("ia", "No pude conectar con el servidor de IA. Revisa tu conexión e inténtalo de nuevo.", [], false);
     } finally {
       enviando = false;
     }
@@ -411,15 +646,9 @@
     const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
     const btnMic = $("#jarvisMic");
     if (!btnMic) return;
-    if (!SpeechRec) {
-      btnMic.hidden = true;
-      return;
-    }
+    if (!SpeechRec) { btnMic.hidden = true; return; }
     btnMic.addEventListener("click", () => {
-      if (escuchando && reconocimiento) {
-        reconocimiento.stop();
-        return;
-      }
+      if (escuchando && reconocimiento) { reconocimiento.stop(); return; }
       reconocimiento = new SpeechRec();
       reconocimiento.lang = "es-VE";
       reconocimiento.interimResults = true;
@@ -431,10 +660,7 @@
         const trans = Array.from(e.results).map(r => r[0]?.transcript || "").join("");
         if (inp) inp.value = trans;
       };
-      reconocimiento.onerror = () => {
-        escuchando = false;
-        btnMic.classList.remove("escuchando");
-      };
+      reconocimiento.onerror = () => { escuchando = false; btnMic.classList.remove("escuchando"); };
       reconocimiento.onend = () => {
         escuchando = false;
         btnMic.classList.remove("escuchando");
@@ -449,11 +675,42 @@
     const panel = $("#jarvisPanel");
     if (!btnAbrir || !panel) return;
 
+    renderChatActual();
+
     btnAbrir.addEventListener("click", () => {
       panel.hidden = !panel.hidden;
-      if (!panel.hidden) $("#jarvisInput")?.focus();
+      if (!panel.hidden) { renderChatActual(); $("#jarvisInput")?.focus(); }
     });
     $("#jarvisCerrar")?.addEventListener("click", () => { panel.hidden = true; });
+
+    $("#jarvisHistorialBtn")?.addEventListener("click", () => {
+      const d = $("#jarvisHistorialDrawer");
+      if (!d) return;
+      d.hidden = !d.hidden;
+      if (!d.hidden) renderHistorialLista();
+    });
+    $("#jarvisNuevoChat")?.addEventListener("click", crearNuevoChat);
+    $("#jarvisNuevoChat2")?.addEventListener("click", crearNuevoChat);
+
+    $("#jarvisHistorialLista")?.addEventListener("click", e => {
+      const btnAbrirChat = e.target.closest("[data-abrir-chat]");
+      if (btnAbrirChat) {
+        chatActivoId = btnAbrirChat.dataset.abrirChat;
+        renderChatActual();
+        const d = $("#jarvisHistorialDrawer");
+        if (d) d.hidden = true;
+        return;
+      }
+      const btnDel = e.target.closest("[data-borrar-chat]");
+      if (btnDel) {
+        const idBorrar = btnDel.dataset.borrarChat;
+        chats = chats.filter(c => c.id !== idBorrar);
+        if (!chats.length) chats.push(crearObjetoChat());
+        if (chatActivoId === idBorrar) chatActivoId = chats[0].id;
+        guardarChats();
+        renderChatActual();
+      }
+    });
 
     $("#jarvisVozToggle")?.addEventListener("click", e => {
       vozActiva = !vozActiva;
@@ -462,11 +719,7 @@
       if (!vozActiva && "speechSynthesis" in window) window.speechSynthesis.cancel();
     });
 
-    $("#jarvisForm")?.addEventListener("submit", e => {
-      e.preventDefault();
-      enviarMensaje();
-    });
-
+    $("#jarvisForm")?.addEventListener("submit", e => { e.preventDefault(); enviarMensaje(); });
     $("#jarvisSugerencias")?.addEventListener("click", e => {
       const b = e.target.closest("[data-jarvis-prompt]");
       if (b) enviarMensaje(b.dataset.jarvisPrompt);
