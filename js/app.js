@@ -495,7 +495,6 @@ function renderCarrito() {
   $("#contador").textContent = carrito.reduce((s, l) => s + l.cant, 0);
   $("#formPedido").hidden = !carrito.length;
   const pago = pagoElegido();
-  const verPesos = !!($("#verEnPesos")?.checked) || pago.moneda === "COP";
   let f = 0;
   $("#items").innerHTML = carrito.length ? carrito.map(l => {
     const p = prod(l.id);
@@ -509,9 +508,7 @@ function renderCarrito() {
            <span>${l.cant}</span>
            <button data-mas="${l.key}" aria-label="Agregar uno" ${disponible(p.id) <= 0 ? "disabled" : ""}>+</button>
          </div>`;
-    const precioLinea = verPesos
-      ? `${dineroUsd(precioUsdDe(p) * l.cant)} · ${dinero(p.precio * l.cant)} COP`
-      : dineroUsd(precioUsdDe(p) * l.cant);
+    const precioLinea = `${dineroUsd(precioUsdDe(p) * l.cant)} · ref. ${dinero(p.precio * l.cant)} COP`;
     return `<div class="item">${mini}
       <div class="item-info">
         <div class="nombre">${esc(p.nombre)}${l.variante ? ` <small>(${esc(l.variante)})</small>` : ""}</div>
@@ -539,23 +536,18 @@ function renderCarrito() {
       }
     }
   }
-  $("#subtotal").textContent = verPesos
-    ? `${dineroUsd(subtotalUsd)} (${dinero(subtotal)} COP)`
-    : dineroUsd(subtotalUsd);
+  $("#subtotal").textContent = dineroUsd(subtotalUsd);
   $("#costoDelivery").textContent = !zona ? "Elige la zona"
     : zona.precio === null ? "A convenir"
     : zona.precio === 0 ? "Gratis"
-    : verPesos
-      ? `${dinero(zona.precio)} COP`
-      : (deliveryUsd > 0 ? dineroUsd(deliveryUsd) : `${dinero(zona.precio)} COP`);
+    : (deliveryUsd > 0 ? dineroUsd(deliveryUsd) : `${dinero(zona.precio)} COP`);
   const masDelivery = zona && zona.precio === null ? " + delivery" : "";
   $("#total").textContent = `${dineroUsd(totalUsd)} USD${masDelivery}`;
+  if ($("#montoPesosRef")) {
+    $("#montoPesosRef").textContent = `${dinero(total)} COP${masDelivery}`;
+  }
 
-  if (verPesos) {
-    $("#filaPagar").hidden = false;
-    $("#etqPagar").textContent = "A pagar en pesos (COP)";
-    $("#montoPagar").textContent = `${dinero(total)} COP${masDelivery}`;
-  } else if (pago.moneda === "Bs") {
+  if (pago.moneda === "Bs") {
     $("#filaPagar").hidden = false;
     $("#etqPagar").textContent = `A pagar en ${MONEDAS[pago.moneda]}`;
     $("#montoPagar").textContent = (convertir(total, pago.moneda) || "Tasa por confirmar") + masDelivery;
@@ -1570,18 +1562,6 @@ $("#vuelto").addEventListener("input", renderVuelto);
 $("#pago").addEventListener("change", () => {
   $("#referencia").value = "";   // cada método tiene su propio comprobante
   $("#vuelto").value = "";
-  if ($("#verEnPesos")) $("#verEnPesos").checked = pagoElegido().moneda === "COP";
-  renderCarrito();
-});
-$("#verEnPesos")?.addEventListener("change", e => {
-  const quierePesos = e.target.checked;
-  if (quierePesos && pagoElegido().moneda !== "COP") {
-    const idxCop = datos.pagos.findIndex(m => m.moneda === "COP");
-    if (idxCop >= 0) $("#pago").value = String(idxCop);
-  } else if (!quierePesos && pagoElegido().moneda === "COP") {
-    const idxUsd = datos.pagos.findIndex(m => m.moneda === "USD");
-    if (idxUsd >= 0) $("#pago").value = String(idxUsd);
-  }
   renderCarrito();
 });
 

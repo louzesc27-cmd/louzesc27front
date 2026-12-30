@@ -199,14 +199,12 @@
         <p class="sub" id="calcVuelto">Déjalo vacío si vas a pagar exacto.</p>
       </div>
       <p class="info-retiro" id="notaDolares" hidden>Si vas a pagar en dólares, envíanos antes una foto del billete para corroborar que esté en buen estado</p>
-      <label class="check" id="wrapPagarPesos">
-        <input type="checkbox" id="verEnPesos"> ¿Deseas pagar en pesos colombianos (COP)? (opcional)
-      </label>
-      <p class="sub">Los precios están en dólares (USD). Activa la opción de arriba o elige un método en pesos/bolívares si prefieres pagar en otra moneda.</p>
+      <p class="sub">Los precios están en dólares (USD). También te mostramos la referencia opcional en pesos colombianos (COP) y, si pagas en bolívares, el monto con la tasa del día.</p>
       <div class="totales">
         <div><span>Subtotal</span><span id="subtotal"></span></div>
         <div><span>Delivery</span><span id="costoDelivery"></span></div>
         <div class="total"><span>Total</span><span id="total"></span></div>
+        <div id="filaPesosRef"><span>Opcional en pesos (COP)</span><span id="montoPesosRef"></span></div>
         <div class="total" id="filaPagar" hidden><span id="etqPagar"></span><span id="montoPagar"></span></div>
       </div>
       <button class="btn-wsp" type="submit">Enviar pedido por WhatsApp</button>
