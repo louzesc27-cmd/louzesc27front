@@ -1794,12 +1794,38 @@ $("#pFotos").addEventListener("click", e => {
   renderMiniaturas();
 });
 
+function limpiarInputUsd(el) {
+  let v = el.value.replace(/[^0-9.,]/g, "");
+  const sep = v.search(/[.,]/);
+  if (sep !== -1) {
+    const entero = v.slice(0, sep);
+    const dec = v.slice(sep + 1).replace(/[.,]/g, "").slice(0, 2);
+    v = `${entero}${v[sep]}${dec}`;
+  }
+  if (el.value !== v) el.value = v;
+}
+$("#pPrecioUsd")?.addEventListener("input", e => limpiarInputUsd(e.target));
+$("#pPrecioUsd")?.addEventListener("focus", e => {
+  if (e.target.value.trim() === "0") e.target.select();
+});
+["#pPrecio", "#pCosto"].forEach(sel => {
+  $(sel)?.addEventListener("input", e => {
+    const limpio = e.target.value.replace(/[^0-9.]/g, "");
+    if (e.target.value !== limpio) e.target.value = limpio;
+  });
+});
+
 alEnviar($("#formProducto"), async () => {
-  if (isNaN(leerPesos($("#pPrecio").value))) {
+  const rawCop = ($("#pPrecio").value || "").trim();
+  if (!/^\d+(\.\d+)*$/.test(rawCop) || isNaN(leerPesos(rawCop))) {
     $("#pPrecio").focus();
-    return aviso("Escribe el precio en pesos (COP), por ejemplo 35.000");
+    return aviso("Escribe solo números en el precio en pesos (COP), por ejemplo 35.000");
   }
   const rawUsd = ($("#pPrecioUsd")?.value || "").trim();
+  if (rawUsd !== "" && !/^\d+([.,]\d{1,2})?$/.test(rawUsd)) {
+    $("#pPrecioUsd")?.focus();
+    return aviso("Escribe solo números en el precio en dólares, por ejemplo 0, 12 o 12.50");
+  }
   const precioUsdVal = rawUsd === "" ? 0 : leerNumero(rawUsd);
   if (!Number.isFinite(precioUsdVal) || precioUsdVal < 0) {
     $("#pPrecioUsd")?.focus();
