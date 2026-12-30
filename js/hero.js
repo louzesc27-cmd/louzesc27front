@@ -69,8 +69,8 @@ function construirSlidesHero() {
       titulo: p.nombre,
       subtitulo: p.descripcion
         ? p.descripcion
-        : `${p.categoria} · ${dinero(p.precio)}${p.stock <= 3 ? ` · ¡Últimas ${p.stock} piezas!` : ""}`,
-      precio: dinero(p.precio),
+        : `${p.categoria} · ${dineroUsd(precioUsdDe(p))}${p.stock <= 3 ? ` · ¡Últimas ${p.stock} piezas!` : ""}`,
+      precio: dineroUsd(precioUsdDe(p)),
       imagen: (p.imagenes && p.imagenes[0]) || "",
       personaliza: !!p.personaliza,
       stock: p.stock,
@@ -227,7 +227,7 @@ function htmlMiniCardLateral(p, insignia = "") {
     </div>
     <div class="lat-info">
       <span class="nombre">${esc(p.nombre)}</span>
-      <span class="precio">${dinero(p.precio)}</span>
+      <span class="precio">${dineroUsd(precioUsdDe(p))}</span>
       <button type="button" class="agregar lat-btn" data-add="${p.id}" ${agotado || libre <= 0 ? "disabled" : ""}>
         ${agotado ? "Agotado" : libre <= 0 ? "En tu carrito" : (typeof tipoDe === "function" && tipoDe(p)) ? "Personalizar" : "Agregar"}
       </button>

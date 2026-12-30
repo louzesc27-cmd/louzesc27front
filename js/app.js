@@ -217,6 +217,20 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;"
 const prod = id => datos.productos.find(p => p.id === id);
 const pesos = new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", minimumFractionDigits: 0, maximumFractionDigits: 0 });
 const dinero = n => pesos.format(n);
+const precioUsdDe = p => {
+  const n = Number(p?.precioUsd);
+  return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : 0;
+};
+function dineroUsd(n) {
+  const v = Math.round((Number(n) || 0) * 100) / 100;
+  const entero = Math.abs(v - Math.round(v)) < 1e-6;
+  return "$" + (entero ? Math.round(v).toLocaleString("en-US") : v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+}
+const usdCampo = n => {
+  if (n == null || n === "") return "0";
+  const v = Math.round((Number(n) || 0) * 100) / 100;
+  return Number.isFinite(v) && v >= 0 ? String(v) : "0";
+};
 let carrito = [];        // { key, id, cant, fotos }
 
 // Productos que llevan fotos de la clienta
@@ -343,7 +357,7 @@ function renderCatalogo() {
       <div class="foto" data-ver="${p.id}">${htmlGaleria(p)}${etiqueta}${personal}</div>
       <div class="info">
         <span class="nombre">${esc(p.nombre)}</span>
-        <span class="precio">${dinero(p.precio)}</span>
+        <span class="precio">${dineroUsd(precioUsdDe(p))}</span>
         ${boton}
       </div>
     </article>`;
@@ -388,7 +402,7 @@ function abrirVer(id) {
       `<button type="button" class="chip ${k === 0 ? "activo" : ""}" data-var="${esc(v)}">${esc(v)}</button>`
     ).join("");
   }
-  $("#verPrecio").textContent = dinero(p.precio);
+  $("#verPrecio").textContent = dineroUsd(precioUsdDe(p));
   $("#verStock").textContent = p.stock <= 0 ? "Agotado"
     : p.stock <= 3 ? `Quedan ${p.stock}` : "Disponible";
   const b = $("#verAgregar"), libre = disponible(id);
@@ -436,12 +450,32 @@ function zonaElegida() {
 
 function totales() {
   const subtotal = carrito.reduce((s, l) => s + prod(l.id).precio * l.cant, 0);
+  const subtotalUsd = Math.round(carrito.reduce((s, l) => s + precioUsdDe(prod(l.id)) * l.cant, 0) * 100) / 100;
   const zona = zonaElegida();
-  return { subtotal, zona, total: subtotal + (zona?.precio || 0) };
+  const deliveryCop = zona?.precio || 0;
+  const deliveryUsd = deliveryCop > 0 && datos.tasas?.usd > 0
+    ? Math.ceil((deliveryCop / datos.tasas.usd) * 100) / 100
+    : 0;
+  return {
+    subtotal,
+    subtotalUsd,
+    deliveryUsd,
+    zona,
+    total: subtotal + deliveryCop,
+    totalUsd: Math.round((subtotalUsd + deliveryUsd) * 100) / 100,
+  };
 }
 
 function renderOpcionesPedido() {
-  const precioZona = z => z.precio === null ? " (a convenir)" : z.precio === 0 ? " (gratis)" : ` (${dinero(z.precio)})`;
+  const precioZona = z => {
+    if (z.precio === null) return " (a convenir)";
+    if (z.precio === 0) return " (gratis)";
+    if (datos.tasas?.usd > 0) {
+      const zUsd = Math.ceil((z.precio / datos.tasas.usd) * 100) / 100;
+      return ` (${dineroUsd(zUsd)} / ${dinero(z.precio)} COP)`;
+    }
+    return ` (${dinero(z.precio)} COP)`;
+  };
   // Zonas en orden alfabético; las que se acuerdan por WhatsApp van al final
   const orden = datos.zonas.map((z, i) => ({ z, i }))
     .sort((a, b) => (a.z.precio === null) - (b.z.precio === null) || a.z.nombre.localeCompare(b.z.nombre, "es"));
@@ -453,11 +487,15 @@ function renderOpcionesPedido() {
   $("#pago").innerHTML = datos.pagos.length
     ? datos.pagos.map((m, i) => `<option value="${i}">${esc(m.nombre)} (${MONEDAS[m.moneda]})</option>`).join("")
     : `<option value="">A convenir</option>`;
+  const idxUsd = datos.pagos.findIndex(m => m.moneda === "USD");
+  if (idxUsd >= 0) $("#pago").value = String(idxUsd);
 }
 
 function renderCarrito() {
   $("#contador").textContent = carrito.reduce((s, l) => s + l.cant, 0);
   $("#formPedido").hidden = !carrito.length;
+  const pago = pagoElegido();
+  const verPesos = !!($("#verEnPesos")?.checked) || pago.moneda === "COP";
   let f = 0;
   $("#items").innerHTML = carrito.length ? carrito.map(l => {
     const p = prod(l.id);
@@ -471,14 +509,17 @@ function renderCarrito() {
            <span>${l.cant}</span>
            <button data-mas="${l.key}" aria-label="Agregar uno" ${disponible(p.id) <= 0 ? "disabled" : ""}>+</button>
          </div>`;
+    const precioLinea = verPesos
+      ? `${dineroUsd(precioUsdDe(p) * l.cant)} · ${dinero(p.precio * l.cant)} COP`
+      : dineroUsd(precioUsdDe(p) * l.cant);
     return `<div class="item">${mini}
       <div class="item-info">
         <div class="nombre">${esc(p.nombre)}${l.variante ? ` <small>(${esc(l.variante)})</small>` : ""}</div>
-        <small>${dinero(p.precio * l.cant)}${numeros.length ? ` (${numeros.length > 1 ? "fotos" : "foto"} ${numeros.map(n => "#" + n).join(" y ")})` : ""}</small>
+        <small>${precioLinea}${numeros.length ? ` (${numeros.length > 1 ? "fotos" : "foto"} ${numeros.map(n => "#" + n).join(" y ")})` : ""}</small>
       </div>${controles}</div>`;
   }).join("") : `<p class="vacio">Tu carrito está vacío. Agrega algo del catálogo.</p>`;
 
-  const { subtotal, zona, total } = totales();
+  const { subtotal, subtotalUsd, deliveryUsd, zona, total, totalUsd } = totales();
   $("#campoDir").hidden = !!zona?.retiro;
   $("#infoRetiro").hidden = !zona?.retiro;
   $("#etqFecha").textContent = zona?.retiro ? "Fecha de retiro" : "Fecha del delivery";
@@ -498,16 +539,29 @@ function renderCarrito() {
       }
     }
   }
-  $("#subtotal").textContent = dinero(subtotal);
+  $("#subtotal").textContent = verPesos
+    ? `${dineroUsd(subtotalUsd)} (${dinero(subtotal)} COP)`
+    : dineroUsd(subtotalUsd);
   $("#costoDelivery").textContent = !zona ? "Elige la zona"
-    : zona.precio === null ? "A convenir" : zona.precio === 0 ? "Gratis" : dinero(zona.precio);
+    : zona.precio === null ? "A convenir"
+    : zona.precio === 0 ? "Gratis"
+    : verPesos
+      ? `${dinero(zona.precio)} COP`
+      : (deliveryUsd > 0 ? dineroUsd(deliveryUsd) : `${dinero(zona.precio)} COP`);
   const masDelivery = zona && zona.precio === null ? " + delivery" : "";
-  $("#total").textContent = dinero(total) + masDelivery;
+  $("#total").textContent = `${dineroUsd(totalUsd)} USD${masDelivery}`;
 
-  const pago = pagoElegido();
-  $("#filaPagar").hidden = pago.moneda === "COP";
-  $("#etqPagar").textContent = `A pagar en ${MONEDAS[pago.moneda]}`;
-  $("#montoPagar").textContent = (convertir(total, pago.moneda) || "Tasa por confirmar") + masDelivery;
+  if (verPesos) {
+    $("#filaPagar").hidden = false;
+    $("#etqPagar").textContent = "A pagar en pesos (COP)";
+    $("#montoPagar").textContent = `${dinero(total)} COP${masDelivery}`;
+  } else if (pago.moneda === "Bs") {
+    $("#filaPagar").hidden = false;
+    $("#etqPagar").textContent = `A pagar en ${MONEDAS[pago.moneda]}`;
+    $("#montoPagar").textContent = (convertir(total, pago.moneda) || "Tasa por confirmar") + masDelivery;
+  } else {
+    $("#filaPagar").hidden = true;
+  }
   renderDatosPago(pago);
   const efectivo = /efectivo/i.test(pago.nombre);
   $("#campoVuelto").hidden = !efectivo;
@@ -518,7 +572,7 @@ function renderCarrito() {
 
 // Vuelto: la clienta dice con cuánto paga en efectivo y se calcula lo que hay que devolverle
 function calcularVuelto() {
-  const { total, zona } = totales();
+  const { total, totalUsd, subtotalUsd, zona } = totales();
   const pago = pagoElegido();
   const texto = $("#vuelto").value.trim();
   if (!texto) return { estado: "exacto" };
@@ -528,8 +582,10 @@ function calcularVuelto() {
   const fmt = n => usd ? "USD " + dosDecimales(n) : `${Math.round(n).toLocaleString("es-CO")} COP`;
   if (!zona) return { estado: "sinZona", paga: fmt(paga) };
   if (zona.precio === null) return { estado: "pendiente", paga: fmt(paga), motivo: "falta el precio del delivery" };
-  if (usd && !datos.tasas.usd) return { estado: "pendiente", paga: fmt(paga), motivo: "falta la tasa del dólar" };
-  const debe = usd ? Math.ceil(total / datos.tasas.usd * 100) / 100 : total;
+  if (usd && subtotalUsd <= 0 && !datos.tasas.usd) return { estado: "pendiente", paga: fmt(paga), motivo: "falta la tasa del dólar" };
+  const debe = usd
+    ? (subtotalUsd > 0 ? totalUsd : Math.ceil(total / datos.tasas.usd * 100) / 100)
+    : total;
   const dif = Math.round((paga - debe) * 100) / 100;
   if (dif < 0) return { estado: "falta", paga: fmt(paga), falta: fmt(-dif) };
   return { estado: dif === 0 ? "exacto" : "vuelto", paga: fmt(paga), vuelto: fmt(dif) };
@@ -749,7 +805,7 @@ function textoCuando(zona) {
 
 // extra.numero: número del pedido registrado; extra.fotosGuardadas: las fotos ya quedaron con el pedido
 function mensajePedido(extra = {}) {
-  const { subtotal, zona, total } = totales();
+  const { subtotal, subtotalUsd, zona, total, totalUsd } = totales();
   const cop = n => `${n.toLocaleString("es-CO")} COP`;   // en el mensaje, montos en pesos con "COP" para que no se confundan con dólares
   const t = texto => `*${texto}*`;                        // negrita en WhatsApp
   const pago = pagoElegido();
@@ -759,16 +815,26 @@ function mensajePedido(extra = {}) {
     let detalle = l.variante ? ` (${l.variante})` : "";
     if (l.fotos?.length === 1) detalle += ` (con foto #${++f})`;
     else if (l.fotos) detalle += ` (${l.fotos.map((_, k) => `lado ${k + 1}: foto #${++f}`).join(", ")})`;
-    return `• ${l.cant} x ${p.nombre}${detalle}: ${cop(p.precio * l.cant)}`;
+    const pUsd = precioUsdDe(p) * l.cant;
+    const montoLinea = pUsd > 0 ? `${dineroUsd(pUsd)} USD (${cop(p.precio * l.cant)})` : cop(p.precio * l.cant);
+    return `• ${l.cant} x ${p.nombre}${detalle}: ${montoLinea}`;
   });
 
   // Monto a cancelar
   const masDelivery = zona.precio === null ? " + delivery" : "";
   const desglose = zona.retiro ? "" : ` (productos ${cop(subtotal)} + delivery ${zona.precio === null ? "a convenir" : cop(zona.precio)})`;
-  const montos = [`${t("Monto a cancelar:")} ${t(cop(total) + masDelivery)}${desglose}`];
-  if (pago.moneda !== "COP") {
+  const montos = [];
+  if (subtotalUsd > 0) {
+    montos.push(`${t("Total en dólares:")} ${t(`${dineroUsd(totalUsd)} USD` + masDelivery)}`);
+  }
+  montos.push(`${t("Monto en pesos (COP):")} ${t(cop(total) + masDelivery)}${desglose}`);
+  if (pago.moneda === "Bs") {
     const convertido = convertir(total, pago.moneda);
-    const tasa = pago.moneda === "USD" ? `1 dólar = ${datos.tasas.usd?.toLocaleString("es-CO")} pesos` : numeroVE(datos.tasas.bs || 0);
+    const tasa = numeroVE(datos.tasas.bs || 0);
+    montos.push(`${t(`En ${MONEDAS[pago.moneda]}:`)} ${convertido ? `${t(convertido + masDelivery)} (tasa ${tasa})` : "por confirmar"}`);
+  } else if (pago.moneda === "USD" && subtotalUsd <= 0) {
+    const convertido = convertir(total, pago.moneda);
+    const tasa = `1 dólar = ${datos.tasas.usd?.toLocaleString("es-CO")} pesos`;
     montos.push(`${t(`En ${MONEDAS[pago.moneda]}:`)} ${convertido ? `${t(convertido + masDelivery)} (tasa ${tasa})` : "por confirmar"}`);
   }
   montos.push(`${t("Forma de pago:")} ${pago.nombre} (${MONEDAS[pago.moneda]})`);
@@ -1504,6 +1570,18 @@ $("#vuelto").addEventListener("input", renderVuelto);
 $("#pago").addEventListener("change", () => {
   $("#referencia").value = "";   // cada método tiene su propio comprobante
   $("#vuelto").value = "";
+  if ($("#verEnPesos")) $("#verEnPesos").checked = pagoElegido().moneda === "COP";
+  renderCarrito();
+});
+$("#verEnPesos")?.addEventListener("change", e => {
+  const quierePesos = e.target.checked;
+  if (quierePesos && pagoElegido().moneda !== "COP") {
+    const idxCop = datos.pagos.findIndex(m => m.moneda === "COP");
+    if (idxCop >= 0) $("#pago").value = String(idxCop);
+  } else if (!quierePesos && pagoElegido().moneda === "COP") {
+    const idxUsd = datos.pagos.findIndex(m => m.moneda === "USD");
+    if (idxUsd >= 0) $("#pago").value = String(idxUsd);
+  }
   renderCarrito();
 });
 
@@ -1653,7 +1731,7 @@ function renderAdminProductos() {
       ${p.imagenes[0] ? `<img class="mini" src="${esc(p.imagenes[0])}" alt="">` : `<div class="mini"></div>`}
       <div class="item-info">
         <div class="nombre">${esc(p.nombre)}</div>
-        <small>${dinero(p.precio)}, ${esc(p.categoria)}, ${p.imagenes.length} ${p.imagenes.length === 1 ? "foto" : "fotos"}</small>
+        <small><strong>${dineroUsd(precioUsdDe(p))} USD</strong> · ${dinero(p.precio)} COP · ${esc(p.categoria)} · ${p.imagenes.length} ${p.imagenes.length === 1 ? "foto" : "fotos"}</small>
       </div>
       <div class="cant">
         <button data-stock="-1" data-id="${p.id}" aria-label="Restar stock">−</button>
@@ -1699,6 +1777,7 @@ function editarProducto(id) {
   $("#tituloProducto").textContent = p ? "Editar producto" : "Nuevo producto";
   $("#pNombre").value = p?.nombre || "";
   $("#pCategoria").value = p?.categoria || "";
+  if ($("#pPrecioUsd")) $("#pPrecioUsd").value = usdCampo(precioUsdDe(p));
   $("#pPrecio").value = pesosCampo(p?.precio);
   $("#pStock").value = p?.stock ?? "";
   if ($("#pCosto")) $("#pCosto").value = p?.costo ? pesosCampo(p.costo) : "";
@@ -1738,7 +1817,13 @@ $("#pFotos").addEventListener("click", e => {
 alEnviar($("#formProducto"), async () => {
   if (isNaN(leerPesos($("#pPrecio").value))) {
     $("#pPrecio").focus();
-    return aviso("Escribe el precio, por ejemplo 35.000");
+    return aviso("Escribe el precio en pesos (COP), por ejemplo 35.000");
+  }
+  const rawUsd = ($("#pPrecioUsd")?.value || "").trim();
+  const precioUsdVal = rawUsd === "" ? 0 : leerNumero(rawUsd);
+  if (!Number.isFinite(precioUsdVal) || precioUsdVal < 0) {
+    $("#pPrecioUsd")?.focus();
+    return aviso("Escribe un precio en dólares válido, por ejemplo 0, 12 o 12.50");
   }
 
   const botonGuardar = $("#formProducto [type=submit]");
@@ -1779,6 +1864,7 @@ alEnviar($("#formProducto"), async () => {
       nombre: $("#pNombre").value.trim(),
       categoria: $("#pCategoria").value.trim(),
       precio: leerPesos($("#pPrecio").value),
+      precioUsd: Math.round(precioUsdVal * 100) / 100,
       stock: Math.max(0, Math.floor(+$("#pStock").value)),
       costo: Number.isFinite(costoVal) && costoVal > 0 ? costoVal : 0,
       descripcion: ($("#pDescripcion")?.value || "").trim(),

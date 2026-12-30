@@ -278,7 +278,7 @@ async function registrarPedido() {
   const conFotos = carrito.filter(l => l.fotos);
   const fotos = conFotos.length ? await fotosQueCaben(conFotos.map(l => l.fotos)) : [];
   const fotosGuardadas = conFotos.length > 0 && !!fotos;
-  const { subtotal, zona, total } = totales();
+  const { subtotal, subtotalUsd, zona, total, totalUsd } = totales();
   const pago = pagoElegido();
   const tasaAplicada = pago.moneda === "USD" ? (datos.tasas?.usd || 0) : pago.moneda === "Bs" ? (datos.tasas?.bs || 0) : 1;
   const montoConvertido = pago.moneda === "COP"
@@ -300,6 +300,7 @@ async function registrarPedido() {
       ...(l.variante ? { variante: l.variante } : {}),
       cant: l.cant,
       precio: p.precio,
+      precioUsd: typeof precioUsdDe === "function" ? precioUsdDe(p) : Number(p.precioUsd || 0),
       fotos: l.fotos && fotosGuardadas ? fotos[k++] : [],
     };
   });
@@ -313,7 +314,9 @@ async function registrarPedido() {
     cliente: { nombre: $("#nombre").value.trim(), telefono: $("#telefono").value.trim() },
     items: itemsPedido,
     subtotal,
+    subtotalUsd,
     total,
+    totalUsd,
     envioAconvenir: zona.precio === null,
     entrega: zona.retiro
       ? { tipo: "retiro", lugar: datos.tienda.puntoRetiro }

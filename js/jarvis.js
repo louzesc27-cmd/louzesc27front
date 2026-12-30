@@ -116,6 +116,7 @@
       nombre: p.nombre,
       categoria: p.categoria,
       precio: p.precio,
+      precioUsd: typeof precioUsdDe === "function" ? precioUsdDe(p) : Number(p.precioUsd || 0),
       stock: p.stock,
       costo: p.costo || 0,
     }));
@@ -265,7 +266,8 @@
     if (tipo === "crear_producto") {
       const nombre = String(d.nombre || "").trim();
       const precio = Math.max(0, Math.round(Number(d.precio || 0)));
-      if (!nombre || precio <= 0) throw new Error("Falta nombre o precio válido para crear el producto.");
+      const precioUsd = Math.max(0, Math.round((Number(d.precioUsd || 0) || 0) * 100) / 100);
+      if (!nombre || (precio <= 0 && precioUsd <= 0)) throw new Error("Falta nombre o precio válido para crear el producto.");
       const idProd = Math.max(Date.now(), ...(datos.productos || []).map(p => (Number(p.id) || 0) + 1));
       const imagenes = fotosAdjuntas.length ? await subirFotosAdjuntas(idProd) : [];
       const nuevo = {
@@ -273,6 +275,7 @@
         nombre,
         categoria: String(d.categoria || "Accesorios").trim(),
         precio,
+        precioUsd,
         stock: Math.max(0, Math.floor(Number(d.stock ?? 1))),
         costo: Math.max(0, Math.round(Number(d.costo || 0))),
         descripcion: String(d.descripcion || "").trim(),
@@ -297,7 +300,8 @@
       const c = d.cambios || d;
       if (c.nombre !== undefined) p.nombre = String(c.nombre).trim();
       if (c.categoria !== undefined) p.categoria = String(c.categoria).trim();
-      if (c.precio !== undefined && Number(c.precio) > 0) p.precio = Math.round(Number(c.precio));
+      if (c.precio !== undefined && Number(c.precio) >= 0) p.precio = Math.round(Number(c.precio));
+      if (c.precioUsd !== undefined && Number(c.precioUsd) >= 0) p.precioUsd = Math.round(Number(c.precioUsd) * 100) / 100;
       if (c.stock !== undefined && Number.isFinite(Number(c.stock))) p.stock = Math.max(0, Math.floor(Number(c.stock)));
       if (c.costo !== undefined && Number.isFinite(Number(c.costo))) p.costo = Math.max(0, Math.round(Number(c.costo)));
       if (c.descripcion !== undefined) p.descripcion = String(c.descripcion).trim();
