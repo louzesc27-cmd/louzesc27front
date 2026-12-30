@@ -1317,7 +1317,7 @@ $("#tabsAdmin").addEventListener("click", e => {
   const b = e.target.closest("[data-tab]");
   if (!b) return;
   document.querySelectorAll("#tabsAdmin .chip").forEach(c => c.classList.toggle("activo", c === b));
-  ["tabPedidos", "tabEstadisticas", "tabProductos", "tabDelivery", "tabPagos", "tabCatalogos", "tabNosotros", "tabFestividades", "tabTienda"].forEach(id => $("#" + id).hidden = id !== b.dataset.tab);
+  ["tabPedidos", "tabEstadisticas", "tabProductos", "tabDelivery", "tabPagos", "tabCatalogos", "tabNosotros", "tabFestividades", "tabNota", "tabTienda"].forEach(id => $("#" + id).hidden = id !== b.dataset.tab);
   $("#formCodigo").hidden = b.dataset.tab !== "tabTienda";
   if (b.dataset.tab === "tabEstadisticas" && typeof renderEstadisticas === "function") {
     renderEstadisticas();

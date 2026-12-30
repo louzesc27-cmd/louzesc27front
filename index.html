@@ -323,6 +323,7 @@
     <button class="chip" data-tab="tabCatalogos">Catálogos</button>
     <button class="chip" data-tab="tabNosotros">Quiénes somos</button>
     <button class="chip" data-tab="tabFestividades">Festividades</button>
+    <button class="chip" data-tab="tabNota">Nota de Louze</button>
     <button class="chip" data-tab="tabTienda">Tienda</button>
   </div>
 
@@ -445,22 +446,24 @@
     <div class="fest-grid" id="listaFestividades"></div>
   </div>
 
+  <form class="seccion form" id="tabNota" hidden>
+    <h3 class="titulo-seccion">Nota de Louze (avisos en la portada)</h3>
+    <p class="sub">Aparece centrada debajo del banner principal, justo sobre el buscador. Ideal para anunciar delivery gratis, promociones o noticias temporales.</p>
+    <label class="check"><input type="checkbox" id="cfgNotaActiva"> Mostrar nota de aviso en la tienda</label>
+    <label>Etiqueta / título corto
+      <input id="cfgNotaEtiqueta" maxlength="40" placeholder="Ej: Nota de Louze, Delivery gratis, Promo">
+    </label>
+    <label>Mensaje del aviso
+      <textarea id="cfgNotaTexto" rows="3" placeholder="Ej: ¡Hoy delivery gratis en compras mayores a $20!"></textarea>
+    </label>
+    <button type="submit" class="btn">Guardar nota</button>
+  </form>
+
   <form class="seccion form" id="tabTienda" hidden>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
       <button type="button" class="btn-sec" id="sincronizarTiendaNube">☁️ Sincronizar datos con Firebase</button>
     </div>
     <p class="sub">Estos datos de la empresa se guardan en la nube para que todos los clientes vean el punto de encuentro, horario, redes y WhatsApp actualizados.</p>
-    <div class="grupo">
-      <h3 class="titulo-seccion">Nota de Louze (avisos en la portada)</h3>
-      <p class="sub">Aparece debajo del banner principal, justo sobre el buscador. Ideal para anunciar delivery gratis, promos o noticias.</p>
-      <label class="check"><input type="checkbox" id="cfgNotaActiva"> Mostrar nota de aviso en la tienda</label>
-      <label>Etiqueta / título corto
-        <input id="cfgNotaEtiqueta" maxlength="40" placeholder="Ej: Nota de Louze, Delivery gratis, Promo">
-      </label>
-      <label>Mensaje del aviso
-        <textarea id="cfgNotaTexto" rows="2" placeholder="Ej: ¡Hoy delivery gratis en compras mayores a $20!"></textarea>
-      </label>
-    </div>
     <label>Nombre del emprendimiento
       <input id="cfgNombre" required>
     </label>

@@ -2258,6 +2258,37 @@ function llenarConfig() {
   $("#cfgHorario").value = t.horarioRetiro || "";
 }
 
+alEnviar($("#tabNota"), async () => {
+  const boton = $("#tabNota [type=submit]");
+  const textoOrig = boton ? boton.textContent : "Guardar nota";
+  if (boton) {
+    boton.disabled = true;
+    boton.textContent = "Guardando en la nube…";
+  }
+  const t = datos.tienda;
+  t.notaActiva = !!$("#cfgNotaActiva")?.checked;
+  t.notaEtiqueta = ($("#cfgNotaEtiqueta")?.value || "").trim() || "Nota de Louze";
+  t.notaTexto = ($("#cfgNotaTexto")?.value || "").trim();
+  guardarDatos();
+  llenarConfig();
+  renderNotaLouze();
+  if (typeof guardarTiendaNube === "function") {
+    try {
+      await guardarTiendaNube(t);
+      aviso(t.notaActiva && t.notaTexto ? "¡Nota de Louze publicada en la tienda!" : "Nota de Louze guardada y actualizada");
+    } catch (e) {
+      console.warn("Error al guardar Nota de Louze en Firebase:", e);
+      aviso("Guardado localmente. Revisa las reglas de 'empresa' en Firebase.");
+    }
+  } else {
+    aviso("Nota guardada");
+  }
+  if (boton) {
+    boton.disabled = false;
+    boton.textContent = textoOrig;
+  }
+});
+
 alEnviar($("#tabTienda"), async () => {
   const boton = $("#tabTienda [type=submit]");
   const textoOrig = boton ? boton.textContent : "Guardar cambios";
@@ -2266,9 +2297,6 @@ alEnviar($("#tabTienda"), async () => {
     boton.textContent = "Guardando en la nube…";
   }
   const t = datos.tienda;
-  if ($("#cfgNotaActiva")) t.notaActiva = $("#cfgNotaActiva").checked;
-  if ($("#cfgNotaEtiqueta")) t.notaEtiqueta = $("#cfgNotaEtiqueta").value.trim() || "Nota de Louze";
-  if ($("#cfgNotaTexto")) t.notaTexto = $("#cfgNotaTexto").value.trim();
   t.nombre = $("#cfgNombre").value.trim();
   t.whatsapp = normalizarWsp($("#cfgWsp").value);
   t.instagram = $("#cfgIg").value.trim();
