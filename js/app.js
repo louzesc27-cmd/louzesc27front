@@ -652,6 +652,7 @@ function renderTodo() {
     .filter(([, url]) => url)
     .map(([red, url]) => `<a class="red" href="${esc(url)}" target="_blank" rel="noopener">${red}</a>`).join("");
   $("#btnWsp").href = `https://wa.me/${t.whatsapp}?text=${encodeURIComponent(`¡Hola ${t.nombre}! Quiero información sobre sus accesorios.`)}`;
+  renderNotaLouze();
   renderChips();
   renderOpcionesPedido();
   if (typeof renderHeroCarrusel === "function") renderHeroCarrusel();
@@ -2225,9 +2226,28 @@ $("#cfgNotaCat").addEventListener("change", e => {
   }
 });
 
+function renderNotaLouze() {
+  const caja = $("#notaLouze");
+  if (!caja) return;
+  const t = datos?.tienda || {};
+  const texto = (t.notaTexto || "").trim();
+  const mostrar = !!t.notaActiva && !!texto;
+  caja.hidden = !mostrar;
+  if (!mostrar) return;
+  if ($("#notaLouzeEtiqueta")) {
+    $("#notaLouzeEtiqueta").textContent = (t.notaEtiqueta || "").trim() || "Nota de Louze";
+  }
+  if ($("#notaLouzeTexto")) {
+    $("#notaLouzeTexto").textContent = texto;
+  }
+}
+
 // Datos de la tienda
 function llenarConfig() {
   const t = datos.tienda;
+  if ($("#cfgNotaActiva")) $("#cfgNotaActiva").checked = !!t.notaActiva;
+  if ($("#cfgNotaEtiqueta")) $("#cfgNotaEtiqueta").value = t.notaEtiqueta || "Nota de Louze";
+  if ($("#cfgNotaTexto")) $("#cfgNotaTexto").value = t.notaTexto || "";
   $("#cfgNombre").value = t.nombre;
   $("#cfgWsp").value = t.whatsapp;
   $("#cfgIg").value = t.instagram || "";
@@ -2246,6 +2266,9 @@ alEnviar($("#tabTienda"), async () => {
     boton.textContent = "Guardando en la nube…";
   }
   const t = datos.tienda;
+  if ($("#cfgNotaActiva")) t.notaActiva = $("#cfgNotaActiva").checked;
+  if ($("#cfgNotaEtiqueta")) t.notaEtiqueta = $("#cfgNotaEtiqueta").value.trim() || "Nota de Louze";
+  if ($("#cfgNotaTexto")) t.notaTexto = $("#cfgNotaTexto").value.trim();
   t.nombre = $("#cfgNombre").value.trim();
   t.whatsapp = normalizarWsp($("#cfgWsp").value);
   t.instagram = $("#cfgIg").value.trim();

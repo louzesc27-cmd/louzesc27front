@@ -669,6 +669,54 @@
 
   .jarvis-fab[hidden] { display: none; }
 
+  /* Tarjeta "Nota de Louze" (avisos y promos editables en la portada) */
+  .nota-louze {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin: 0 0 14px;
+    padding: 13px 16px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, rgba(86,12,24,.94), rgba(44,2,7,.92));
+    border: 1px solid rgba(227,201,150,.42);
+    border-left: 3px solid var(--oro);
+    box-shadow: 0 10px 26px rgba(0,0,0,.28), inset 0 1px 0 rgba(227,201,150,.14);
+  }
+  .nota-louze[hidden] { display: none; }
+  .nota-louze-ico {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    background: rgba(227,201,150,.14);
+    border: 1px solid rgba(227,201,150,.45);
+    color: var(--oro);
+    font-size: .95rem;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .nota-louze-cuerpo { min-width: 0; flex: 1; display: grid; gap: 4px; }
+  .nota-louze-badge {
+    justify-self: start;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: .7rem;
+    font-weight: 700;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    color: var(--oro);
+    background: rgba(227,201,150,.12);
+    border: 1px solid rgba(227,201,150,.35);
+  }
+  .nota-louze-texto {
+    margin: 0;
+    color: var(--crema);
+    font-size: .92rem;
+    line-height: 1.45;
+    white-space: pre-line;
+  }
+
   .jarvis-panel { position: fixed; right: 22px; bottom: 20px; z-index: 43; width: min(410px, calc(100vw - 28px)); height: min(540px, calc(100dvh - 108px)); background: linear-gradient(180deg, #3b040c 0%, #2a0207 100%); border: 1px solid rgba(227,201,150,.42); border-radius: 20px; box-shadow: 0 24px 60px rgba(0,0,0,.62), 0 0 0 1px rgba(227,201,150,.12); display: flex; flex-direction: column; overflow: hidden; animation: jarvisEntrar .2s ease; }
   @keyframes jarvisEntrar { from { opacity: 0; transform: translateY(10px) scale(.98); } to { opacity: 1; transform: none; } }
   .jarvis-panel[hidden] { display: none; }

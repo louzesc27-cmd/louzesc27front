@@ -192,6 +192,9 @@
         retiro: datos?.tienda?.retiro,
         puntoRetiro: datos?.tienda?.puntoRetiro,
         horarioRetiro: datos?.tienda?.horarioRetiro,
+        notaActiva: !!datos?.tienda?.notaActiva,
+        notaEtiqueta: datos?.tienda?.notaEtiqueta || "Nota de Louze",
+        notaTexto: datos?.tienda?.notaTexto || "",
       },
       nosotros: datos?.nosotros || {},
       heroSlides: (datos?.heroSlides || []).slice(0, 8),
@@ -457,10 +460,11 @@
 
     if (tipo === "actualizar_tienda") {
       datos.tienda = datos.tienda || {};
-      ["nombre", "whatsapp", "instagram", "tiktok", "puntoRetiro", "horarioRetiro", "mapaRetiro"].forEach(k => {
+      ["nombre", "whatsapp", "instagram", "tiktok", "puntoRetiro", "horarioRetiro", "mapaRetiro", "notaEtiqueta", "notaTexto"].forEach(k => {
         if (d[k] !== undefined) datos.tienda[k] = String(d[k]).trim();
       });
       if (typeof d.retiro === "boolean") datos.tienda.retiro = d.retiro;
+      if (typeof d.notaActiva === "boolean") datos.tienda.notaActiva = d.notaActiva;
       guardarDatos();
       if (typeof guardarTiendaNube === "function") await guardarTiendaNube(datos.tienda);
       if (typeof llenarConfig === "function") llenarConfig();

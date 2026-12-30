@@ -734,7 +734,7 @@ async function cargarTiendaNube(forzar = false) {
           datos.tienda = { ...datos.tienda, ...data.tienda };
         } else {
           // Compatibilidad si los campos están en la raíz del documento
-          ["nombre", "whatsapp", "instagram", "tiktok", "retiro", "puntoRetiro", "mapaRetiro", "horarioRetiro", "festividad"].forEach(k => {
+          ["nombre", "whatsapp", "instagram", "tiktok", "retiro", "puntoRetiro", "mapaRetiro", "horarioRetiro", "festividad", "notaActiva", "notaEtiqueta", "notaTexto"].forEach(k => {
             if (data[k] !== undefined) datos.tienda[k] = data[k];
           });
         }
@@ -794,6 +794,9 @@ async function guardarTiendaNube(tienda = datos.tienda) {
     mapaRetiro: mapaUrl,
     horarioRetiro: tienda.horarioRetiro || "",
     festividad: tienda.festividad ?? "auto",
+    notaActiva: !!tienda.notaActiva,
+    notaEtiqueta: tienda.notaEtiqueta || "Nota de Louze",
+    notaTexto: tienda.notaTexto || "",
     tienda: {
       nombre: tienda.nombre || "Louze",
       whatsapp: tienda.whatsapp || "",
@@ -803,7 +806,10 @@ async function guardarTiendaNube(tienda = datos.tienda) {
       puntoRetiro: tienda.puntoRetiro || "",
       mapaRetiro: mapaUrl,
       horarioRetiro: tienda.horarioRetiro || "",
-      festividad: tienda.festividad ?? "auto"
+      festividad: tienda.festividad ?? "auto",
+      notaActiva: !!tienda.notaActiva,
+      notaEtiqueta: tienda.notaEtiqueta || "Nota de Louze",
+      notaTexto: tienda.notaTexto || ""
     },
     pagos: datos.pagos || [],
     nosotros: datos.nosotros || {},
